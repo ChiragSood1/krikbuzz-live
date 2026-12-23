@@ -1,0 +1,62 @@
+import { useEffect, useState } from 'react'
+
+type Status = 'checking' | 'connected' | 'unavailable'
+
+const labels: Record<Status, string> = {
+  checking: 'Checking API…',
+  connected: 'API connected',
+  unavailable: 'API unavailable',
+}
+
+async function checkHealth(signal: AbortSignal): Promise<boolean> {
+  const response = await fetch('/api/health', { signal, cache: 'no-store' })
+  if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) {
+    return false
+  }
+  const data: unknown = await response.json()
+  return typeof data === 'object' && data !== null && 'status' in data && data.status === 'ok'
+}
+
+export function App() {
+  const [status, setStatus] = useState<Status>('checking')
+
+  useEffect(() => {
+    if (status !== 'checking') return
+    const controller = new AbortController()
+    const timeout = window.setTimeout(() => controller.abort(), 5000)
+    let active = true
+
+    checkHealth(controller.signal)
+      .catch(() => false)
+      .then(ok => {
+        if (active) setStatus(ok ? 'connected' : 'unavailable')
+      })
+
+    return () => {
+      active = false
+      window.clearTimeout(timeout)
+      controller.abort()
+    }
+  }, [status])
+
+  return (
+    <main>
+      <h1>
+        <svg viewBox="0 0 40 40" aria-hidden="true">
+          <path d="M10 10h5L9 36H4zm9 0h5l-6 26h-5zm9 0h5l-6 26h-5zM12 4h10l-1 4H11zm12 0h10l-1 4H23z" />
+        </svg>
+        Krikbuzz&nbsp;<span>Live</span>
+      </h1>
+      <section aria-label="Connection check">
+        <div role="status" data-state={status}>{labels[status]}</div>
+        <button
+          type="button"
+          disabled={status === 'checking'}
+          onClick={() => setStatus('checking')}
+        >
+          {status === 'unavailable' ? 'Retry' : 'Check again'}
+        </button>
+      </section>
+    </main>
+  )
+}
