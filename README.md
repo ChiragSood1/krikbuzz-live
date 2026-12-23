@@ -25,12 +25,7 @@ Open [the app](http://127.0.0.1:8080/). Expect **API connected** and HTTP 200 wi
 
 ### Example environment
 
-The command above creates an ignored `.env`. This is an example for local Compose only. Use the generated value, or choose your own local password before first startup.
-
-```dotenv
-DB_PASSWORD=<random-local-value>
-DB_PORT=5433
-```
+The command above generates a local password in an ignored `.env`. For manual setup, copy [`.env.example`](.env.example) to `.env` before first startup and fill in the blank password. Never reuse a sample credential or overwrite an existing volume's password.
 
 Compose publishes PostgreSQL only on loopback. Change `DB_PORT` if needed. Inside Compose the app uses `db:5432`. To run the JAR independently, export `DB_PASSWORD` and optionally override `DB_URL` (JDBC, default `jdbc:postgresql://127.0.0.1:5433/krikbuzz`), `DB_USER` (default `krikbuzz`) and `PORT` (default `8080`). Use the hosting provider's runtime secret storage in production.
 
@@ -67,7 +62,7 @@ Local checks by Codex on Dec 23, 2026, macOS arm64, Java 21, PostgreSQL 17.12, N
 - `./mvnw clean verify` passed 6 tests. Exact body, content type, no-store, three absent routes, schema creation and migration on restart covered.
 - `npm ci` and `npm run build` passed, including strict TypeScript. Playwright passed 5 checks each through the development proxy and production image. The browser used a 360 × 800 viewport.
 - Fresh Docker volume, packaged UI, real container stop/start and retry passed. A separate browser width check found no horizontal overflow at 320, 390, 768 and 1440 px.
-- [CI](.github/workflows/ci.yml) runs on pushes and pull requests. Workflow lint passed locally. GitHub-hosted execution remains unverified.
+- [CI](.github/workflows/ci.yml) runs on pushes and pull requests. Workflow lint and [GitHub Actions run 1](https://github.com/ChiragSood1/krikbuzz-live/actions/runs/51391403776) passed for Phase 0.
 
 ## Competition contract and evidence
 
@@ -103,3 +98,4 @@ Local checks by Codex on Dec 23, 2026, macOS arm64, Java 21, PostgreSQL 17.12, N
 | Restart bug | Codex reproduced a failed second boot and pinned Flyway history to `public`. | 6 Java tests passed, including a second migration pass. Relaunching the JAR returned 200. One V1 entry remained. | Local Compose volume. |
 | Connectivity screen | Codex generated the React client and Playwright checks. Used a manual retry and bounded fetch. | Strict typecheck, Vite build and 5 checks passed in Chrome against Vite and Spring. | Failure, HTML and timeout responses injected in browser tests. Success and retry use the actual API. |
 | Production and CI | Codex wrote the multi-stage build, CI workflow and docs. Added unzip to keep Maven ZIP checksum validation after a build failure. | Docker build, clean start, Playwright, restart and actionlint passed locally. | No remote CI, deployment, physical device or entrant-run test claimed. |
+| Environment template | Codex added an example with a blank required password and narrowed the Git exception to the root template. | Gitleaks history scan, ignore rules and Compose validation with and without a generated password. | Scans cannot rule out every sensitive value. |
