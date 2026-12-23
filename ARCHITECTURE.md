@@ -57,3 +57,11 @@ The server signs one-hour JWTs with a dedicated HS256 key using Spring Security 
 The simulator matcher requires `ROLE_admin` before MVC dispatch. Missing or invalid credentials give 401, and a valid fan receives 403. A configured administrator currently reaches a missing route. No simulator controller exists yet. Public GET and HEAD requests remain open. Put any future private reads ahead of that rule.
 
 `DemoAdmin` is off by default. At startup an optional email and password pair inserts an admin or updates an existing admin password. PostgreSQL blocks any collision with a fan. Removing the pair and restarting disables admin login and suppresses admin authority on old tokens. Historical rows remain reserved. Changing the password alone does not revoke tokens. Rotate the signing key to invalidate all sessions immediately. No refresh or per-token revocation service exists in this phase.
+
+### Browser session and return path
+
+`Account` leaves the public view mounted while the native dialog is open. Escape or Close lets the browser return focus to the opening button before React unmounts the dialog. Successful login returns to the same screen with focus on Sign out. When later match actions open the dialog, preserve their context without silently repeating a time-sensitive write.
+
+`authenticate` sends only the fields for the selected operation. A 10-second deadline and cancellation on dismissal prevent a pending response from keeping the form busy. The client retains the session only in React memory. It reads the JWT expiry solely to schedule a guest-state transition. Refresh and Sign out discard the browser copy. A copied token remains valid on the server until expiry or key rotation. There is no browser-based authority decision.
+
+Implementation references include Spring Security's [password storage](https://docs.spring.io/spring-security/reference/features/authentication/password-storage.html), [JWT resource server](https://docs.spring.io/spring-security/reference/servlet/oauth2/resource-server/jwt.html) and [request authorization](https://docs.spring.io/spring-security/reference/servlet/authorization/authorize-http-requests.html) guides.

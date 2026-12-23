@@ -17,7 +17,14 @@ curl -i http://127.0.0.1:8080/api/health
 
 Open [the app](http://127.0.0.1:8080/). Expect **API connected** and HTTP 200 with exactly `{"status":"ok"}`. Follow logs with `docker compose logs -f app`. Stop with `docker compose down`. The named database volume persists, so keep the generated password. Avoid `down -v` on any data you need.
 
-### Two-minute restart demo
+### Two-minute account demo
+
+1. Open the home page as a guest. Select **Sign in**, then press Escape to return to the same button.
+2. Choose **Create account** with a test email, display name and unique password. Verify the signed-in name and fan role.
+3. Sign out. Try the same signup with a different email casing. The app should offer sign-in. Switch to sign-in, enter an incorrect password and then the correct one.
+4. Reload to return to guest access. The browser holds the session in memory for up to one hour. The account persists in PostgreSQL.
+
+### Restart demo
 
 1. Keep the page open. Use the Network tab to inspect the JSON response to **Check again**.
 2. Run `docker compose stop app`. Press **Check again** on that open page. It should show **API unavailable**. The status reflects the last request.
@@ -60,7 +67,7 @@ npm run dev -- --host 127.0.0.1 --strictPort
 
 Open http://127.0.0.1:5173. In another terminal from `client/`, run `npx playwright install chromium` once, then `BASE_URL=http://127.0.0.1:5173 npm test`. With Chrome installed you can skip the browser download and set `CHROME_CHANNEL=chrome` for the test command.
 
-To test the production container instead, start Compose as above and run `npm ci` and `npm test` in `client/` with the browser installed. The default target is port 8080.
+To test the production container instead, start Compose as above and run `npm ci` and `npm test` in `client/` with the browser installed. The default target is port 8080. Use a disposable local target for browser tests. They create random fan accounts and leave them in that database.
 
 ### Verification record
 
@@ -68,6 +75,8 @@ Phase 1 local checks by Codex on Dec 23, 2026
 
 - `./mvnw -B -ntp clean verify` passed 14 tests on an isolated Compose database. Eight cover accounts and authorization, six cover health and migrations.
 - The packaged Java application rejected a short signing key and incomplete admin configuration. An enabled admin reached 404 on the reserved simulator route. After removal and restart, admin login returned 401 and the previous token received 403.
+- `npm ci`, `npm run build`, the Docker build and `CHROME_CHANNEL=chrome npm test` passed. All 9 browser checks passed against the packaged app on a separate Compose database. The network failure was injected. Expiry used the browser test clock. Signup, duplicate detection and login used the real API.
+- Recreating both containers with the same volume preserved the fan UUID and login. The old fan token returned 403 on the simulator path. Both account dialogs fit at 320, 390, 768 and 1440 px and returned focus on Escape.
 - [GitHub Actions run 2](https://github.com/ChiragSood1/krikbuzz-live/actions/runs/51392363673) passed for the environment template before Phase 1. Phase 1 CI execution is pending.
 
 #### Phase 0 baseline
@@ -86,13 +95,13 @@ Local checks by Codex on Dec 23, 2026, macOS arm64, Java 21, PostgreSQL 17.12, N
 | Requirement | Contract or target | Implementation | Local test / evidence | Live evidence | Remaining work |
 | --- | --- | --- | --- | --- | --- |
 | Foundation | `GET /api/health` | [HealthController](server/src/main/java/in/krikbuzz/health/HealthController.java) | [Java](server/src/test/java/in/krikbuzz/health/HealthContractTest.java) and [browser](client/tests/connection.spec.ts) passed | Pending | HTTP liveness only |
-| M1 | `POST /api/auth/signup` and `/api/auth/login` | [Auth](server/src/main/java/in/krikbuzz/auth) | [8 Java tests](server/src/test/java/in/krikbuzz/auth/AuthContractTest.java) passed | Pending | Actual admin simulation belongs to M2 |
+| M1 | `POST /api/auth/signup` and `/api/auth/login` | [Auth](server/src/main/java/in/krikbuzz/auth) | [8 Java tests](server/src/test/java/in/krikbuzz/auth/AuthContractTest.java) and [4 browser tests](client/tests/auth.spec.ts) passed | Pending | Actual admin simulation belongs to M2 |
 | M2 | `GET /api/matches`, `GET /api/matches/:id/balls?since=<seq>`, admin `POST /api/matches/:id/simulate` | — | — | Pending | Persistent score, exclusive ordered replay, looping `demo` every ≤3 s |
 | M3 | `/ws?matchId=<id>&since=<seq>` | — | — | Pending | Native WS, replay before live, 50 clients within 1 s |
 | M4 | `POST /api/matches/:id/predictions`, `GET /api/matches/:id/leaderboard` | — | — | Pending | Locking, uniqueness, scoring, live ranks |
 | M5 | `POST /api/matches/:id/chat` | — | — | Pending | Live chat, 5 per 10 s, AI blocks with 422 |
 | M6 | Per-ball commentary and `POST /api/matches/:id/ask` | — | — | Pending | Asynchronous commentary, grounded answers and refusals |
-| M7 | Responsive and accessible UI | [Connection only](client/src/App.tsx) | Retry, keyboard, timeout, widths passed | Pending | Match UI, all product states and assistive technology checks |
+| M7 | Responsive and accessible UI | [Public view](client/src/App.tsx) and [account dialog](client/src/auth/Account.tsx) | Retry, keyboard, timeout, widths passed | Pending | Match UI, all product states and assistive technology checks |
 | G1 | Redis fan-out across two instances | — | — | Pending | Optional scaling |
 | G2 | Innings summary and three highlights | — | — | Pending | Optional AI summary |
 | Bonus | Offline scorecard PWA | — | — | Pending | Selected bonus, offline reopen and recovery |
@@ -115,3 +124,4 @@ Local checks by Codex on Dec 23, 2026, macOS arm64, Java 21, PostgreSQL 17.12, N
 | Production and CI | Codex wrote the multi-stage build, CI workflow and docs. Added unzip to keep Maven ZIP checksum validation after a build failure. | Docker build, clean start, Playwright, restart and actionlint passed locally. | No remote CI, deployment, physical device or entrant-run test claimed. |
 | Environment template | Codex added an example with a blank required password and narrowed the Git exception to the root template. | Gitleaks history scan, ignore rules and Compose validation with and without a generated password. | Scans cannot rule out every sensitive value. |
 | Phase 1 API | Codex implemented signup, login, PostgreSQL uniqueness and JWT role checks. Added a check for the currently enabled admin UUID. | 14 Java tests and temporary-admin restart checks passed. | Local only. No simulator action or remote CI claim. |
+| Phase 1 UI | Codex built the account dialog and in-memory session. Corrected lost keyboard focus by waiting for the native close event. | The focused regression passed three times, then all 9 browser tests passed. | Chrome on macOS, no physical phone or screen-reader review. |

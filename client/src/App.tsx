@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Account } from './auth/Account'
 
 type Status = 'checking' | 'connected' | 'unavailable'
 
@@ -57,6 +58,7 @@ export function App() {
           {status === 'unavailable' ? 'Retry' : 'Check again'}
         </button>
       </section>
+      <Account />
     </main>
   )
 }

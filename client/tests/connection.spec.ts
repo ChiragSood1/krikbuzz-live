@@ -44,7 +44,7 @@ test('a pending check times out and enables retry', async ({ page }) => {
   })
   await page.goto('/')
   await expect(page.getByRole('status')).toHaveText('Checking API…')
-  await expect(page.getByRole('button')).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Check again' })).toBeDisabled()
   await expect(page.getByRole('status')).toHaveText('API unavailable', { timeout: 8000 })
   await expect(page.getByRole('button', { name: 'Retry' })).toBeEnabled()
 })
