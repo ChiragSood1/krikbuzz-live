@@ -1,0 +1,17 @@
+.env
+.env.*
+*.env
+*.pem
+*.key
+*.p12
+*.jks
+*.log
+.DS_Store
+.idea/
+*.iml
+.vscode/
+server/target/
+client/node_modules/
+client/dist/
+client/test-results/
+client/playwright-report/
