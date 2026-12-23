@@ -6,6 +6,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 
+import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -42,6 +43,14 @@ class HealthContractTest {
     void applicationSchemaExistsAfterMigration(@Autowired JdbcTemplate jdbc) {
         assertThat(jdbc.queryForObject("SELECT to_regnamespace('krikbuzz') IS NOT NULL", Boolean.class))
                 .isTrue();
+    }
+
+    @Test
+    void migrationHistoryStaysInPublicOnRestart(@Autowired Flyway flyway) {
+        // PostgreSQL can now resolve "$user" to the schema created by V1.
+        var restarted = Flyway.configure().configuration(flyway.getConfiguration()).load();
+        assertThat(restarted.getConfiguration().getDefaultSchema()).isEqualTo("public");
+        assertThat(restarted.migrate().migrationsExecuted).isZero();
     }
 
     private HttpResponse<String> get(String path, String accept) throws Exception {

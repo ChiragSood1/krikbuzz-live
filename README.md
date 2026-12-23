@@ -22,3 +22,4 @@ From a second terminal run `curl -i http://127.0.0.1:8080/api/health`. Expect HT
 | Task | Tool and decision | Agent verification | Limit |
 | --- | --- | --- | --- |
 | API foundation | Codex generated Spring MVC, Flyway and Compose setup. Used real HTTP and PostgreSQL tests over mocked controllers. | Java 21, clean PostgreSQL 17.12, Maven verify passed 5 tests. | Local only. Health reports HTTP reachability. No entrant-run checks recorded. |
+| Restart bug | Codex reproduced a failed second boot and pinned Flyway history to `public`. | 6 Java tests passed, including a second migration pass. Relaunching the JAR returned 200. One V1 entry remained. | Local Compose volume. |
