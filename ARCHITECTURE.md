@@ -16,3 +16,26 @@ The default PostgreSQL search path starts with `"$user"`. On an empty database t
 React mounts `App` at `/`. Its effect calls `checkHealth` with a five-second abort deadline. It requires a successful HTTP response, JSON content type and an object with `status: "ok"`. The polite status region reports the last check. Retry starts another request. No continuous polling or match subscription runs in Phase 0.
 
 Development uses Vite's proxy for `/api` and the reserved `/ws` path. The client always fetches a relative URL. Both development and production omit a catch-all navigation fallback so missing endpoints cannot masquerade as a successful page load.
+
+### Production path
+
+```text
+Browser → HTTPS edge (planned) → embedded Tomcat on PORT
+                                  ├─ GET / → classpath static/index.html → React
+                                  ├─ GET /assets/* → versioned Vite assets
+                                  └─ GET /api/health → DispatcherServlet → HealthController
+Startup → Flyway → PostgreSQL (persistent)
+```
+
+The Node build stage runs `npm ci`, typechecking and Vite. The JDK stage copies the result to Spring's static resources and builds the executable JAR using the Maven wrapper. CI runs Java integration tests against PostgreSQL separately. The final JRE image executes the JAR as UID 10001. No Node process, database or credentials ship in the image. The plain development JAR serves only the API.
+
+Restarting the app interrupts requests. An already-open browser keeps its last state until the next check. A check during downtime fails, and a retry succeeds after the server is healthy. A fresh visit requires the server to be available. PostgreSQL retains migration history across container restarts.
+
+### Deployment requirements to verify before going live
+
+No hosting provider or public app URL is configured. These are selection criteria. The local Compose deployment uses HTTP on loopback.
+
+- Use one always-on application instance for the initial simulator, with persistent PostgreSQL, backups, connection limits and storage monitored. Verify availability and budget through **January 31, 2027**. Sleeping compute would interrupt the always-live demo.
+- Terminate TLS at the public origin. Forward the original paths and queries for `/`, `/api/*` and later `/ws`. Support HTTPS and WSS upgrades, check idle timeouts against heartbeat intervals and test disconnects through the real proxy.
+- Place compute near the database and test the real region with 50 clients before making latency claims. Bound idle connections and check platform connection caps.
+- Keep database and future AI credentials in server-side runtime secrets. Verify model availability, rate and token quotas, spending limits and capacity for commentary, moderation and questions. At a planned 2.5 seconds per delivery, allow for 34,560 deliveries per day before counting chat or questions.

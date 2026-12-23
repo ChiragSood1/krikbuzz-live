@@ -1,0 +1,50 @@
+name: Verify Krikbuzz
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: server/pom.xml
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22.24.0'
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - name: Prepare disposable database credentials
+        run: |
+          password=$(openssl rand -hex 24)
+          echo "::add-mask::$password"
+          echo "DB_PASSWORD=$password" >> "$GITHUB_ENV"
+      - name: Start PostgreSQL
+        run: docker compose up -d --wait db
+      - name: Verify HTTP contract and migrations
+        working-directory: server
+        run: ./mvnw -B -ntp clean verify
+      - name: Check types and build client
+        working-directory: client
+        run: |
+          npm ci
+          npm run build
+          npx playwright install --with-deps chromium
+      - name: Build and start production image on the migrated database
+        run: docker compose up --build -d --wait --wait-timeout 90
+      - name: Test the packaged UI and API together
+        working-directory: client
+        run: npm test
+      - name: Stop services
+        if: always()
+        run: docker compose down
