@@ -2,7 +2,7 @@
 
 India AI Open 2026 · Full Stack Developer · Build
 
-**Phase 0** serves a connection check and a public health endpoint from one Spring Boot application. No match, authentication or AI features are available yet. [Architecture and restart behavior](ARCHITECTURE.md)
+**Phase 1** adds fan signup, login and server-side roles. The connection check stays public. Match simulation and AI are still pending. [Architecture and restart behavior](ARCHITECTURE.md)
 
 ## Run the production build locally
 
@@ -10,6 +10,7 @@ Use Docker with BuildKit, a recent Docker Compose supporting `--wait`, OpenSSL a
 
 ```sh
 test -f .env || (umask 077 && printf 'DB_PASSWORD=%s\n' "$(openssl rand -hex 24)" > .env)
+grep -q '^JWT_SECRET=' .env || printf 'JWT_SECRET=%s\n' "$(openssl rand -base64 32)" >> .env
 docker compose up --build -d --wait
 curl -i http://127.0.0.1:8080/api/health
 ```
@@ -21,13 +22,19 @@ Open [the app](http://127.0.0.1:8080/). Expect **API connected** and HTTP 200 wi
 1. Keep the page open. Use the Network tab to inspect the JSON response to **Check again**.
 2. Run `docker compose stop app`. Press **Check again** on that open page. It should show **API unavailable**. The status reflects the last request.
 3. Run `docker compose start --wait app`. Press **Retry**. Expect **API connected**.
-4. Run `docker compose exec db psql -U krikbuzz -d krikbuzz -c 'SELECT version, success FROM public.flyway_schema_history;'`. V1 should appear once.
+4. Run `docker compose exec db psql -U krikbuzz -d krikbuzz -c 'SELECT version, success FROM public.flyway_schema_history;'`. V1 and V2 should each appear once.
 
 ### Example environment
 
-The command above generates a local password in an ignored `.env`. For manual setup, copy [`.env.example`](.env.example) to `.env` before first startup and fill in the blank password. Never reuse a sample credential or overwrite an existing volume's password.
+The command above generates a local password and JWT signing key in an ignored `.env`. For manual setup, copy [`.env.example`](.env.example) to `.env` before first startup and fill in both required blanks. Generate the signing key with `openssl rand -base64 32`. Never reuse a sample credential or overwrite an existing volume's password.
 
-Compose publishes PostgreSQL only on loopback. Change `DB_PORT` if needed. Inside Compose the app uses `db:5432`. To run the JAR independently, export `DB_PASSWORD` and optionally override `DB_URL` (JDBC, default `jdbc:postgresql://127.0.0.1:5433/krikbuzz`), `DB_USER` (default `krikbuzz`) and `PORT` (default `8080`). Use the hosting provider's runtime secret storage in production.
+Compose publishes PostgreSQL only on loopback. Change `DB_PORT` if needed. Inside Compose the app uses `db:5432`. To run the JAR independently, export `DB_PASSWORD` and `JWT_SECRET` and optionally override `DB_URL` (JDBC, default `jdbc:postgresql://127.0.0.1:5433/krikbuzz`), `DB_USER` (default `krikbuzz`) and `PORT` (default `8080`). Use the hosting provider's runtime secret storage in production.
+
+## Accounts and test access
+
+Create your own fan account with a display name (1–60 characters), email address and password (8–128 characters). Sign up with `POST /api/auth/signup` (201) and log in with `POST /api/auth/login` (200). Both return a bearer token and the public user fields `id`, `email`, `name`, `role`. Tokens expire after one hour. Invalid input returns 400, a duplicate signup 409 and incorrect credentials 401.
+
+To enable the optional demo admin, set both `DEMO_ADMIN_EMAIL` and `DEMO_ADMIN_PASSWORD` in the private environment and recreate the app with `docker compose up -d --wait app`. Use a dedicated address and a random 16–128 character password. Never use a fan account. Leave both blank to disable admin login. The simulator path tests access control only and performs no action.
 
 ## Development and tests
 
@@ -57,6 +64,14 @@ To test the production container instead, start Compose as above and run `npm ci
 
 ### Verification record
 
+Phase 1 local checks by Codex on Dec 23, 2026
+
+- `./mvnw -B -ntp clean verify` passed 14 tests on an isolated Compose database. Eight cover accounts and authorization, six cover health and migrations.
+- The packaged Java application rejected a short signing key and incomplete admin configuration. An enabled admin reached 404 on the reserved simulator route. After removal and restart, admin login returned 401 and the previous token received 403.
+- [GitHub Actions run 2](https://github.com/ChiragSood1/krikbuzz-live/actions/runs/51392363673) passed for the environment template before Phase 1. Phase 1 CI execution is pending.
+
+#### Phase 0 baseline
+
 Local checks by Codex on Dec 23, 2026, macOS arm64, Java 21, PostgreSQL 17.12, Node 22 and Chrome 159.
 
 - `./mvnw clean verify` passed 6 tests. Exact body, content type, no-store, three absent routes, schema creation and migration on restart covered.
@@ -71,7 +86,7 @@ Local checks by Codex on Dec 23, 2026, macOS arm64, Java 21, PostgreSQL 17.12, N
 | Requirement | Contract or target | Implementation | Local test / evidence | Live evidence | Remaining work |
 | --- | --- | --- | --- | --- | --- |
 | Foundation | `GET /api/health` | [HealthController](server/src/main/java/in/krikbuzz/health/HealthController.java) | [Java](server/src/test/java/in/krikbuzz/health/HealthContractTest.java) and [browser](client/tests/connection.spec.ts) passed | Pending | HTTP liveness only |
-| M1 | `POST /api/auth/signup` and `/api/auth/login` | — | — | Pending | Bearer auth, fan/admin enforcement |
+| M1 | `POST /api/auth/signup` and `/api/auth/login` | [Auth](server/src/main/java/in/krikbuzz/auth) | [8 Java tests](server/src/test/java/in/krikbuzz/auth/AuthContractTest.java) passed | Pending | Actual admin simulation belongs to M2 |
 | M2 | `GET /api/matches`, `GET /api/matches/:id/balls?since=<seq>`, admin `POST /api/matches/:id/simulate` | — | — | Pending | Persistent score, exclusive ordered replay, looping `demo` every ≤3 s |
 | M3 | `/ws?matchId=<id>&since=<seq>` | — | — | Pending | Native WS, replay before live, 50 clients within 1 s |
 | M4 | `POST /api/matches/:id/predictions`, `GET /api/matches/:id/leaderboard` | — | — | Pending | Locking, uniqueness, scoring, live ranks |
@@ -99,3 +114,4 @@ Local checks by Codex on Dec 23, 2026, macOS arm64, Java 21, PostgreSQL 17.12, N
 | Connectivity screen | Codex generated the React client and Playwright checks. Used a manual retry and bounded fetch. | Strict typecheck, Vite build and 5 checks passed in Chrome against Vite and Spring. | Failure, HTML and timeout responses injected in browser tests. Success and retry use the actual API. |
 | Production and CI | Codex wrote the multi-stage build, CI workflow and docs. Added unzip to keep Maven ZIP checksum validation after a build failure. | Docker build, clean start, Playwright, restart and actionlint passed locally. | No remote CI, deployment, physical device or entrant-run test claimed. |
 | Environment template | Codex added an example with a blank required password and narrowed the Git exception to the root template. | Gitleaks history scan, ignore rules and Compose validation with and without a generated password. | Scans cannot rule out every sensitive value. |
+| Phase 1 API | Codex implemented signup, login, PostgreSQL uniqueness and JWT role checks. Added a check for the currently enabled admin UUID. | 14 Java tests and temporary-admin restart checks passed. | Local only. No simulator action or remote CI claim. |

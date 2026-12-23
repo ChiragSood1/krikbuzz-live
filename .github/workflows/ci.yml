@@ -24,8 +24,11 @@ jobs:
           node-version: '22.24.0'
           cache: npm
           cache-dependency-path: client/package-lock.json
-      - name: Prepare disposable database credentials
+      - name: Prepare disposable database and JWT secrets
         run: |
+          signing_key=$(openssl rand -base64 32)
+          echo "::add-mask::$signing_key"
+          echo "JWT_SECRET=$signing_key" >> "$GITHUB_ENV"
           password=$(openssl rand -hex 24)
           echo "::add-mask::$password"
           echo "DB_PASSWORD=$password" >> "$GITHUB_ENV"

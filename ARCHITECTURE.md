@@ -39,3 +39,21 @@ No hosting provider or public app URL is configured. These are selection criteri
 - Terminate TLS at the public origin. Forward the original paths and queries for `/`, `/api/*` and later `/ws`. Support HTTPS and WSS upgrades, check idle timeouts against heartbeat intervals and test disconnects through the real proxy.
 - Place compute near the database and test the real region with 50 clients before making latency claims. Bound idle connections and check platform connection caps.
 - Keep database and future AI credentials in server-side runtime secrets. Verify model availability, rate and token quotas, spending limits and capacity for commentary, moderation and questions. At a planned 2.5 seconds per delivery, allow for 34,560 deliveries per day before counting chat or questions.
+
+## Phase 1 · Identity and access
+
+### Account creation and login
+
+`AuthController` accepts only the named JSON fields. Unknown fields (including `role`) return 400. The request records strip names and normalize emails using `Locale.ROOT`. Passwords are never trimmed. Validation failures have no credential echo.
+
+`AuthService.signup` runs Spring Security PBKDF2-HMAC-SHA256 (600,000 iterations, random 16-byte salt). `UserRepository.createFan` inserts a row using bound JDBC parameters. PostgreSQL generates a UUID and defaults the role to `fan`. V2 constrains roles and makes the normalized email unique. A single `INSERT … ON CONFLICT DO NOTHING RETURNING` lets one concurrent signup succeed and the other return 409. There is no check-then-insert race.
+
+`AuthService.login` compares the supplied password to the stored hash, doing comparable work against a dummy hash on an unknown email. Either failure returns 401. Only the public user projection leaves the repository for serialization. The token appears only in the required auth success response and subsequent Authorization headers.
+
+### Trust boundary
+
+The server signs one-hour JWTs with a dedicated HS256 key using Spring Security and Nimbus. Claims carry the account UUID, role, issuer and timestamps. There is no password or email in the claims. For protected calls, Spring verifies the signature, issuer and timestamps with mandatory expiry and zero clock skew. Keep server clocks synchronized. A stateless filter chain accepts explicit bearer credentials. Revisit CSRF protection before adding cookie-based authentication.
+
+The simulator matcher requires `ROLE_admin` before MVC dispatch. Missing or invalid credentials give 401, and a valid fan receives 403. A configured administrator currently reaches a missing route. No simulator controller exists yet. Public GET and HEAD requests remain open. Put any future private reads ahead of that rule.
+
+`DemoAdmin` is off by default. At startup an optional email and password pair inserts an admin or updates an existing admin password. PostgreSQL blocks any collision with a fan. Removing the pair and restarting disables admin login and suppresses admin authority on old tokens. Historical rows remain reserved. Changing the password alone does not revoke tokens. Rotate the signing key to invalidate all sessions immediately. No refresh or per-token revocation service exists in this phase.
