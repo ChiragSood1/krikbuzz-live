@@ -1,0 +1,88 @@
+package in.krikbuzz.match;
+
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
+import java.util.function.Function;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+import tools.jackson.databind.json.JsonMapper;
+
+@Repository
+public class MatchStore {
+    private final JdbcClient db;
+    private final JsonMapper json;
+
+    MatchStore(JdbcClient db, JsonMapper json) {
+        this.db = db;
+        this.json = json;
+    }
+
+    /** One statement gives readers both the card and its exact committed cursor. */
+    public MatchSnapshot snapshot(String id) {
+        return db.sql("""
+                SELECT s.seq, g.card FROM krikbuzz.match_streams s
+                LEFT JOIN krikbuzz.games g ON g.match_id = s.id AND g.game_id = s.game_id
+                WHERE s.id = ?
+                """).param(id).query((row, i) -> {
+                    long seq = row.getLong("seq");
+                    var game = seq == 0 ? CricketEngine.demo() : json.readValue(row.getString("card"), Scorecard.class);
+                    return MatchSnapshot.of(id, seq, game);
+                }).optional().orElseThrow(MatchStore::notFound);
+    }
+
+    public long cursor(String id) {
+        return db.sql("SELECT seq FROM krikbuzz.match_streams WHERE id = ?")
+                .param(id).query(Long.class).optional().orElseThrow(MatchStore::notFound);
+    }
+
+    private static ResponseStatusException notFound() {
+        return new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown match");
+    }
+
+    /**
+     * Lock first, then read the game in a fresh READ COMMITTED statement. A writer
+     * waiting on another transaction must score against the card that just committed.
+     */
+    @Transactional
+    public Delivery append(String id, Function<Scorecard, Outcome> select) {
+        db.sql("SELECT seq FROM krikbuzz.match_streams WHERE id = ? FOR UPDATE")
+                .param(id).query(Long.class).optional().orElseThrow(MatchStore::notFound);
+        MatchSnapshot previous = snapshot(id);
+        Scorecard game = CricketEngine.ready(previous.game());
+        long seq = Math.incrementExact(previous.seq());
+        var play = CricketEngine.play(game, select.apply(game));
+        var time = Instant.now().truncatedTo(ChronoUnit.MICROS);
+        Delivery ball = Delivery.of(id, seq, time, game.current(), play);
+
+        int changed = db.sql("""
+                INSERT INTO krikbuzz.games AS g (match_id, game_id, first_seq, last_seq, card)
+                VALUES (?, ?, ?, ?, CAST(? AS jsonb))
+                ON CONFLICT (match_id, game_id) DO UPDATE
+                   SET last_seq = EXCLUDED.last_seq, card = EXCLUDED.card
+                 WHERE g.last_seq = EXCLUDED.last_seq - 1
+                """).params(id, ball.gameId(), seq, seq, json.writeValueAsString(play.game())).update();
+        if (changed != 1) throw new IllegalStateException("Game cursor mismatch");
+
+        db.sql("""
+                INSERT INTO krikbuzz.deliveries (match_id, seq, game_id, innings, over_no, payload)
+                VALUES (?, ?, ?, ?, ?, CAST(? AS jsonb))
+                """).params(id, seq, ball.gameId(), ball.innings(), ball.over(), json.writeValueAsString(ball)).update();
+        db.sql("UPDATE krikbuzz.match_streams SET seq = ?, game_id = ? WHERE id = ?")
+                .params(seq, ball.gameId(), id).update();
+        return ball;
+    }
+
+    /** Internal keyset pages. The caller fixes the upper cursor before reading page one. */
+    public List<Delivery> page(String id, long since, long through) {
+        return db.sql("""
+                SELECT payload FROM krikbuzz.deliveries
+                 WHERE match_id = ? AND seq > ? AND seq <= ? ORDER BY seq LIMIT 256
+                """).params(id, since, through)
+                .query((row, i) -> json.readValue(row.getString("payload"), Delivery.class)).list();
+    }
+}
