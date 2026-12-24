@@ -42,14 +42,14 @@ export function Account() {
         </>
       ) : (
         <>
-          <p aria-live="polite">
+          <p aria-live="polite" className={expired ? "expired" : "sr-only"}>
             {expired ? 'Session expired. Sign in again to continue.' : 'You’re viewing as a guest.'}
           </p>
           <div className="actions">
-            <button className="primary" type="button" ref={action} onClick={() => setMode('login')}>
+            <button className="login" type="button" ref={action} onClick={() => setMode('login')}>
               Sign in
             </button>
-            <button type="button" onClick={() => setMode('signup')}>Create account</button>
+            <button type="button" className="primary" onClick={() => setMode('signup')}>Create account</button>
           </div>
         </>
       )}

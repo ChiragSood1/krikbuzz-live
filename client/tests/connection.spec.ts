@@ -14,7 +14,10 @@ test('a failed check can be retried with the keyboard', async ({ page }) => {
   await page.route('**/api/health', route => route.abort(), { times: 1 })
   await page.goto('/')
   await expect(page.getByRole('status')).toHaveText('API unavailable')
-  await page.keyboard.press('Tab')
+  for (let step = 0; step < 25; step++) {
+    await page.keyboard.press('Tab')
+    if (await page.evaluate(() => document.activeElement?.textContent === 'Retry')) break
+  }
   await expect(page.getByRole('button', { name: 'Retry' })).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(page.getByRole('status')).toHaveText('API connected')

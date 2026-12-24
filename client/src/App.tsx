@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Match } from './live/Match'
 import { Account } from './auth/Account'
 
 type Status = 'checking' | 'connected' | 'unavailable'
@@ -41,24 +42,29 @@ export function App() {
   }, [status])
 
   return (
-    <main>
-      <h1>
-        <svg viewBox="0 0 40 40" aria-hidden="true">
-          <path d="M10 10h5L9 36H4zm9 0h5l-6 26h-5zm9 0h5l-6 26h-5zM12 4h10l-1 4H11zm12 0h10l-1 4H23z" />
-        </svg>
-        Krikbuzz&nbsp;<span>Live</span>
-      </h1>
-      <section aria-label="Connection check">
-        <div role="status" data-state={status}>{labels[status]}</div>
-        <button
-          type="button"
-          disabled={status === 'checking'}
-          onClick={() => setStatus('checking')}
-        >
-          {status === 'unavailable' ? 'Retry' : 'Check again'}
-        </button>
-      </section>
-      <Account />
-    </main>
+    <>
+      <header><div className="wrap top">
+        <h1>
+          <svg viewBox="0 0 40 40" aria-hidden="true">
+            <path d="M10 10h5L9 36H4zm9 0h5l-6 26h-5zm9 0h5l-6 26h-5zM12 4h10l-1 4H11zm12 0h10l-1 4H23z" />
+          </svg>
+          Krikbuzz&nbsp;<span>Live</span>
+        </h1>
+        <Account />
+      </div></header>
+      <main className="wrap"><Match /></main>
+      <footer className="wrap">
+        <section aria-label="Connection check">
+          <div role="status" data-state={status}>{labels[status]}</div>
+          <button
+            type="button"
+            disabled={status === 'checking'}
+            onClick={() => setStatus('checking')}
+          >
+            {status === 'unavailable' ? 'Retry' : 'Check again'}
+          </button>
+        </section>
+      </footer>
+    </>
   )
 }

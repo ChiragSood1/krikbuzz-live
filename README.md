@@ -2,7 +2,7 @@
 
 India AI Open 2026 · Full Stack Developer · Build
 
-**Phase 2** runs a persistent five-over cricket simulation. Inspect the [demo scorecard](http://127.0.0.1:8080/api/matches/demo) without signing in. The home page still shows connection and account controls. Native WebSockets are available. Live match UI and AI are pending. [Architecture and restart behavior](ARCHITECTURE.md)
+**Phase 3** opens directly into a [live simulated match](http://127.0.0.1:8080/). Watch as a guest, inspect player figures and explore the latest deliveries. The scoreboard recovers from disconnects over native WebSockets. Predictions, chat and AI are pending. [Architecture and restart behavior](ARCHITECTURE.md)
 
 ## Run the production build locally
 
@@ -15,9 +15,16 @@ docker compose up --build -d --wait
 curl -i http://127.0.0.1:8080/api/health
 ```
 
-Open [the app](http://127.0.0.1:8080/). Expect **API connected** and HTTP 200 with exactly `{"status":"ok"}`. Follow logs with `docker compose logs -f app`. Stop with `docker compose down`. The named database volume persists, so keep the generated password. Avoid `down -v` on any data you need.
+Open [the app](http://127.0.0.1:8080/). Expect **Live** after synchronization, **API connected** in the footer and HTTP 200 with exactly `{"status":"ok"}`. Follow logs with `docker compose logs -f app`. Stop with `docker compose down`. The named database volume persists, so keep the generated password. Avoid `down -v` on any data you need.
 
-### Two-minute cricket demo
+### Two-minute live demo
+
+1. Open two tabs on `/`. Match the score, tap a recent ball, then open **Full scorecard**. In the second innings, switch to the previous innings. Use **Back to live** for current figures.
+2. In Chrome DevTools, open Network → WS and inspect the JSON messages. Each ball has an integer sequence. The UI also requests score frames for authoritative batting and bowling figures.
+3. Take one tab offline with DevTools for ten seconds. Watch the other tab advance. Restore the connection. Look for the reconnect request with the saved `since`. Missed frames must arrive in order before the next fresh ball. Catching up can be very brief on loopback.
+4. Compare the updated tabs and [the server snapshot](http://127.0.0.1:8080/api/matches/demo) at the same sequence. Refresh. The page reads a fresh score and resumes automatically. Network changes on an already-open page are supported. A cold offline launch is pending.
+
+### Cricket API demo
 
 The server starts the simulated Pune Falcons and Jaipur Comets automatically. Each side has up to 30 legal balls. A new game starts on the next tick after a result. Open [the match list](http://127.0.0.1:8080/api/matches) and expand the active innings for batting, bowling and partnerships.
 
@@ -99,6 +106,12 @@ With Node 22 and the packaged app running, run `node scripts/verify-feed.mjs` fr
 
 ### Verification record
 
+Phase 3 local scoreboard checks by Codex on Dec 24, 2026
+
+- `./mvnw -B -ntp clean verify` passed 40 tests on PostgreSQL. `npm ci`, `npm run build`, Compose build and `BASE_URL=http://127.0.0.1:18080 CHROME_CHANNEL=chrome npm test` passed. All 14 Playwright checks passed. Tested two Chrome tabs, offline recovery, a controlled interrupted replay, refresh, player tables, keyboard controls and the previous account and simulation flows.
+- In a separate Chrome run on the isolated packaged app, disconnected at sequence 187. Reconnected across the innings change and received 188–218. Repeated across game 4 to 5 and received 219–249. Both intervals agreed with REST. Stopped and restarted the app container with the page open. Recovered at 250 and reloaded at 250.
+- Inspected real Chrome screenshots at 320, 390, 768 and 1440 CSS pixels. No horizontal page overflow. Tested both Vite proxy and packaged origin. Local only, no physical device or public WebSocket verification.
+
 Phase 3 local transport check by Codex on Dec 24, 2026, server source at `d48f39e`
 
 - Docker Compose on loopback port 18080, sequences 18–67. Received 2,500 of 2,500. Zero missing, duplicate, out of order, disconnected or at least 1 s late.
@@ -141,12 +154,12 @@ Local checks by Codex on Dec 23, 2026, macOS arm64, Java 21, PostgreSQL 17.12, N
 | --- | --- | --- | --- | --- | --- |
 | Foundation | `GET /api/health` | [HealthController](server/src/main/java/in/krikbuzz/health/HealthController.java) | [Java](server/src/test/java/in/krikbuzz/health/HealthContractTest.java) and [browser](client/tests/connection.spec.ts) passed | Pending | HTTP liveness only |
 | M1 | `POST /api/auth/signup` and `/api/auth/login` | [Auth](server/src/main/java/in/krikbuzz/auth) | [8 Java tests](server/src/test/java/in/krikbuzz/auth/AuthContractTest.java) and [4 browser tests](client/tests/auth.spec.ts) passed | Pending | Persistent login and auth rate limiting |
-| M2 | `GET /api/matches`, `GET /api/matches/:id/balls?since=<seq>`, admin `POST /api/matches/:id/simulate` | [Engine, API and scheduler](server/src/main/java/in/krikbuzz/match) | [Java tests](server/src/test/java/in/krikbuzz/match), [admin race](server/src/test/java/in/krikbuzz/auth/AuthContractTest.java) and [packaged replay](client/tests/matches.spec.ts) passed | Pending | Verify cadence on the deployed host |
-| M3 | `/ws?matchId=<id>&since=<seq>` | [WebSocket hub](server/src/main/java/in/krikbuzz/feed) | [Replay and isolation](server/src/test/java/in/krikbuzz/feed) passed | Pending | Verify delivery and reconnect on the deployed host |
+| M2 | `GET /api/matches`, `GET /api/matches/:id/balls?since=<seq>`, admin `POST /api/matches/:id/simulate` | [Engine, API and scheduler](server/src/main/java/in/krikbuzz/match) and [scoreboard](client/src/live/Match.tsx) | [Java tests](server/src/test/java/in/krikbuzz/match), [admin race](server/src/test/java/in/krikbuzz/auth/AuthContractTest.java) and [packaged replay](client/tests/matches.spec.ts) passed | Pending | Verify cadence on the deployed host |
+| M3 | `/ws?matchId=<id>&since=<seq>` | [WebSocket hub](server/src/main/java/in/krikbuzz/feed) | [Replay and isolation](server/src/test/java/in/krikbuzz/feed), [browser](client/tests/live.spec.ts) and [50 sockets](scripts/verify-feed.mjs) passed | Pending | Verify delivery and reconnect on the deployed host |
 | M4 | `POST /api/matches/:id/predictions`, `GET /api/matches/:id/leaderboard` | — | — | Pending | Locking, uniqueness, scoring, live ranks |
 | M5 | `POST /api/matches/:id/chat` | — | — | Pending | Live chat, 5 per 10 s, AI blocks with 422 |
 | M6 | Per-ball commentary and `POST /api/matches/:id/ask` | — | — | Pending | Asynchronous commentary, grounded answers and refusals |
-| M7 | Responsive and accessible UI | [Public view](client/src/App.tsx) and [account dialog](client/src/auth/Account.tsx) | Retry, keyboard, timeout, widths passed | Pending | Match UI, all product states and assistive technology checks |
+| M7 | Responsive and accessible UI | [Live view](client/src/live) and [account dialog](client/src/auth/Account.tsx) | Retry, keyboard, timeout, widths passed | Pending | Remaining features and assistive technology checks |
 | G1 | Redis fan-out across two instances | — | — | Pending | Optional scaling |
 | G2 | Innings summary and three highlights | — | — | Pending | Optional AI summary |
 | Bonus | Offline scorecard PWA | — | — | Pending | Selected bonus, offline reopen and recovery |
@@ -159,6 +172,7 @@ Local checks by Codex on Dec 23, 2026, macOS arm64, Java 21, PostgreSQL 17.12, N
 - `GET /api/matches` returns an array. `GET /api/matches/demo` returns one snapshot with `simulated: true`, its exact `seq`, active game and `nextPrediction`. Game, innings and over numbers start at 1. Each delivery identifies the next legal slot (`ballInOver`) and the actual attempt (`attemptInOver`).
 - `GET /api/matches/demo/balls?since=0` returns all history through the sequence at request start. Omitted `since` defaults to zero. Negative or nonnumeric cursors return 400 and an unknown match returns 404.
 - Balls return `{"balls":[...]}` with ascending integer sequences strictly greater than `since`. WebSocket delivery messages have `"type":"ball"` and integer `seq`. Other event types never advance this cursor.
+- Open a native WebSocket at `ws://127.0.0.1:8080/ws?matchId=demo&since=45` to receive all available balls after 45, followed by live deliveries. Choose an existing cursor. A normal HTTP GET without Upgrade receives 400. A future cursor closes with 1008. The optional `krikbuzz.score.v1` subprotocol also returns `{"type":"score","snapshot":{...},"serverTime":"..."}` after replay and each live batch.
 - Predictions take `{innings,over,bucket}` with strings `0-5`, `6-10` or `11+`. Chat takes `{text}`. Ask takes `{question}` and returns `{"answer":"..."}`.
 
 ## AI usage log
@@ -177,3 +191,4 @@ Local checks by Codex on Dec 23, 2026, macOS arm64, Java 21, PostgreSQL 17.12, N
 | Phase 2 simulation | Codex connected scheduled and authorized writes to one transaction, streamed ordered REST history and added restart and concurrency checks. | 35 Java tests and 10 Playwright checks passed. Verified two real container restarts and measured a full game locally. | One scheduler, local PostgreSQL, no WebSocket latency or deployed performance claim. |
 | Phase 3 transport | Codex built native WebSocket replay and fan-out from committed PostgreSQL rows with a bounded queue and a single writer per connection. | 40 Java tests passed locally. Paused a test writer at 46, committed 53 and verified ordered delivery through 54. Tested separate matches, rollback, cleanup, duplicate suppression and overflow. | The blocked writer and queue limit use test doubles. Replay, transactions and native network clients also ran against real PostgreSQL and Spring Boot. |
 | Phase 3 load check | Codex wrote a Node 22 socket probe with REST reconciliation and clock bracketing. | 50 clients × 50 deliveries passed locally. | Same-machine Docker traffic, plain ball protocol, no public proxy or rendering time. |
+| Phase 3 scoreboard | Codex wrote the React match view, original team crests and stadium, IndexedDB checkpoint, replay validation and browser tests. Used authoritative snapshots to avoid reimplementing scoring in React. | 14 Playwright checks passed. Inspected four Chrome widths and observed real local restart and boundary recovery. | Browser offline mode and one controlled socket interruption. No physical phone, public hosting or offline shell claim. |

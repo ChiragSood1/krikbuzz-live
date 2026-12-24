@@ -130,3 +130,20 @@ A native client upgrades `/ws?matchId=demo&since=45`. The default stream carries
 **Durability.** A dedicated dispatcher checks the committed cursor about every 90 ms for each active match, then reads one ordered page and a consistent card when it changes. It advances only after offering each event. There is no transient publication to lose. Even a final commit followed by silence is discovered by the next successful poll. A failed read retries from the last offered sequence. The cost is roughly eleven small cursor reads per second for one watched match and up to one polling interval of added latency under normal load. The simulator never waits for network writes. Additional matches share the dispatcher, so a stalled database can delay all rooms.
 
 **Isolation.** Each writer has a 128-frame queue, sends native pings every ten seconds during live service and monitors pong responses. Overflow disconnects that subscriber asynchronously. Peers recover by requesting replay from their last applied cursor. Close, error and writer exit remove subscriptions. The last departing fan retires the room. Long replays retain at most a page plus the queue per writer. Concurrent replay traffic, database contention, socket memory and outbound bandwidth still need capacity planning.
+
+### Browser consistency and recovery
+
+The match mounts one `useMatch` hook. Initial load reads the public snapshot and up to 96 recent deliveries with the existing REST contract. It filters out arrivals above the snapshot cursor and verifies continuity before displaying the pair. It then opens the same-origin native WebSocket using that cursor. The scoreboard requests the optional score protocol so React never has to implement a second cricket engine. The extra score frames cost bandwidth in exchange for authoritative player, chase and partnership figures on every update.
+
+The client keeps two positions.
+
+- The in-memory replay position tracks contiguous delivery frames. Ignore duplicates. On a gap, discard the partial batch, close and retry.
+- The applied cursor belongs to a confirmed snapshot. `Replay.seal` checks the server's nested snapshot sequence against the contiguous position. Only this pair may update the display, resume a connection or enter IndexedDB. A late side message cannot move either position.
+
+A single read/write IndexedDB transaction saves the public scorecard, its cursor and the recent balls together. A newer record from another tab wins. No bearer token or user profile enters that store. A fresh visit prefers an authoritative HTTP snapshot. Cached state provides a fallback if the running page loses API access. Storage denial leaves in-memory recovery available. There is no offline application shell in Phase 3.
+
+The socket opens in **Catching up**. Only a matching score frame permits **Live**. A closed or silent connection retries with exponential backoff and jitter. The inactivity watchdog is ten seconds. **Offline** preserves the last confirmed score. Returning online or to the foreground reconnects immediately. Each attempt owns a generation number to discard stale callbacks. HTTP health in the footer is an independent point-in-time diagnostic.
+
+### Rendering
+
+`Match` selects the current innings, orders the two simulated teams and restricts the visible feed to that innings. The scorecard can show the previous innings during a chase. `Recent` opens delivery details, including the attempt number for repeated illegal slots. The feed uses the last 96 confirmed deliveries at most, while both REST and WebSocket replay remain complete. The team crests and stadium are original SVGs. Inter and Barlow Condensed are bundled locally via Fontsource.
