@@ -2,7 +2,7 @@
 
 India AI Open 2026 · Full Stack Developer · Build
 
-**Phase 2** runs a persistent five-over cricket simulation. Inspect the [demo scorecard](http://127.0.0.1:8080/api/matches/demo) without signing in. The home page still shows connection and account controls. Live match UI, WebSockets and AI are pending. [Architecture and restart behavior](ARCHITECTURE.md)
+**Phase 2** runs a persistent five-over cricket simulation. Inspect the [demo scorecard](http://127.0.0.1:8080/api/matches/demo) without signing in. The home page still shows connection and account controls. Native WebSockets are available. Live match UI and AI are pending. [Architecture and restart behavior](ARCHITECTURE.md)
 
 ## Run the production build locally
 
@@ -95,6 +95,8 @@ To test the production container instead, start Compose as above and run `npm ci
 
 ### Verification record
 
+[GitHub Actions run 4](https://github.com/ChiragSood1/krikbuzz-live/actions/runs/51595916293) passed for Phase 2 at `d292009`.
+
 Phase 2 local checks by Codex on Dec 24, 2026
 
 - `./mvnw -B -ntp clean verify` passed 35 tests with PostgreSQL, including 10,000 seeded deliveries, rollback, a cold restart with a pending free hit, 260-event HTTP replay and concurrent admin and simulator calls.
@@ -130,7 +132,7 @@ Local checks by Codex on Dec 23, 2026, macOS arm64, Java 21, PostgreSQL 17.12, N
 | Foundation | `GET /api/health` | [HealthController](server/src/main/java/in/krikbuzz/health/HealthController.java) | [Java](server/src/test/java/in/krikbuzz/health/HealthContractTest.java) and [browser](client/tests/connection.spec.ts) passed | Pending | HTTP liveness only |
 | M1 | `POST /api/auth/signup` and `/api/auth/login` | [Auth](server/src/main/java/in/krikbuzz/auth) | [8 Java tests](server/src/test/java/in/krikbuzz/auth/AuthContractTest.java) and [4 browser tests](client/tests/auth.spec.ts) passed | Pending | Persistent login and auth rate limiting |
 | M2 | `GET /api/matches`, `GET /api/matches/:id/balls?since=<seq>`, admin `POST /api/matches/:id/simulate` | [Engine, API and scheduler](server/src/main/java/in/krikbuzz/match) | [Java tests](server/src/test/java/in/krikbuzz/match), [admin race](server/src/test/java/in/krikbuzz/auth/AuthContractTest.java) and [packaged replay](client/tests/matches.spec.ts) passed | Pending | Verify cadence on the deployed host |
-| M3 | `/ws?matchId=<id>&since=<seq>` | — | — | Pending | Native WS, replay before live, 50 clients within 1 s |
+| M3 | `/ws?matchId=<id>&since=<seq>` | [WebSocket hub](server/src/main/java/in/krikbuzz/feed) | [Replay and isolation](server/src/test/java/in/krikbuzz/feed) passed | Pending | Verify delivery and reconnect on the deployed host |
 | M4 | `POST /api/matches/:id/predictions`, `GET /api/matches/:id/leaderboard` | — | — | Pending | Locking, uniqueness, scoring, live ranks |
 | M5 | `POST /api/matches/:id/chat` | — | — | Pending | Live chat, 5 per 10 s, AI blocks with 422 |
 | M6 | Per-ball commentary and `POST /api/matches/:id/ask` | — | — | Pending | Asynchronous commentary, grounded answers and refusals |
@@ -163,3 +165,4 @@ Local checks by Codex on Dec 23, 2026, macOS arm64, Java 21, PostgreSQL 17.12, N
 | Phase 2 scoring | Codex separated weighted selection from pure cricket transitions, tracking attempted and legal deliveries independently. | 12 engine tests passed, including invariants across 10,000 seeded deliveries. | Fictional five-over format with the scoring limits in ARCHITECTURE.md. |
 | Phase 2 storage | Codex implemented row-locked appends, indexed delivery history and bounded game snapshots. | Four PostgreSQL integration tests passed, including replay of 310 balls, rollback, concurrent reader isolation and game archival. | One database and local processes only. |
 | Phase 2 simulation | Codex connected scheduled and authorized writes to one transaction, streamed ordered REST history and added restart and concurrency checks. | 35 Java tests and 10 Playwright checks passed. Verified two real container restarts and measured a full game locally. | One scheduler, local PostgreSQL, no WebSocket latency or deployed performance claim. |
+| Phase 3 transport | Codex built native WebSocket replay and fan-out from committed PostgreSQL rows with a bounded queue and a single writer per connection. | 40 Java tests passed locally. Paused a test writer at 46, committed 53 and verified ordered delivery through 54. Tested separate matches, rollback, cleanup, duplicate suppression and overflow. | The blocked writer and queue limit use test doubles. Replay, transactions and native network clients also ran against real PostgreSQL and Spring Boot. |

@@ -29,10 +29,10 @@ test('HTML with a successful status cannot impersonate health', async ({ page })
   await expect(page.getByRole('status')).toHaveText('API unavailable')
 })
 
-test('unknown API and WebSocket routes keep their 404 status', async ({ request }) => {
-  for (const path of ['/api/unknown', '/ws?matchId=demo&since=0', '/ws/unknown']) {
+test('unknown routes stay missing and the socket requires an upgrade', async ({ request }) => {
+  for (const path of ['/api/unknown', '/ws', '/ws/unknown']) {
     const response = await request.get(path, { headers: { Accept: 'text/html' } })
-    expect(response.status()).toBe(404)
+    expect(response.status()).toBe(path === '/ws' ? 400 : 404)
     expect(await response.text()).not.toContain('id="root"')
   }
 })

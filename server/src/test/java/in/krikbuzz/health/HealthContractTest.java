@@ -33,8 +33,15 @@ class HealthContractTest {
         assertThat(response.body()).isEqualTo("{\"status\":\"ok\"}");
     }
 
+    @Test
+    void webSocketRequiresAnUpgrade() throws Exception {
+        var response = get("/ws?matchId=demo&since=0", "text/html");
+        assertThat(response.statusCode()).isEqualTo(400);
+        assertThat(response.body()).doesNotContain("id=\"root\"");
+    }
+
     @ParameterizedTest
-    @ValueSource(strings = {"/api/unknown", "/ws?matchId=demo&since=0", "/ws/unknown"})
+    @ValueSource(strings = {"/api/unknown", "/ws/unknown"})
     void missingRoutesDoNotServeTheClient(String path) throws Exception {
         assertThat(get(path, "text/html").statusCode()).isEqualTo(404);
     }

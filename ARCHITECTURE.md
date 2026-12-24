@@ -110,3 +110,23 @@ One application instance schedules a tick at startup and waits 2.5 seconds after
 The snapshot points to the first over without an attempt. It can point to the chase opener during the last over of innings one. During the last over of the chase there is no further guaranteed over in that game, so the target is null. After a result it points to the next game's opening over. Phase 2 only exposes this coordinate.
 
 Replay writes JSON progressively without holding a transaction open for the network. An interrupted response should be retried from the last locally applied cursor. Full history still costs bandwidth and database reads proportional to the number of events returned. For a current score, read one snapshot and request only the missing events. Monitor storage growth as each delivery is retained.
+
+## Phase 3 · One ordered stream
+
+```text
+Simulator / admin → commit in PostgreSQL
+                            ↓
+            one shared reader per active match
+                            ↓
+             shared JSON → bounded fan queues
+                            ↓
+       replay writer → drain queue → live socket
+```
+
+A native client upgrades `/ws?matchId=demo&since=45`. The default stream carries JSON ball frames only. A client negotiating `krikbuzz.score.v1` also gets a typed score snapshot after replay and after each live batch. The snapshot's nested seq identifies the last included ball. It never consumes another sequence number. Additional typed events use the same writer through `publishSideEvent`. They are best effort, have no ball cursor and cannot use reserved types. Invalid stream names and negative or future cursors close with 1008.
+
+**Handoff.** The room starts with a database cursor. Each fan joins its queue *before* reading a consistent snapshot H. One Java 21 virtual thread per socket replays `since < seq <= H` using indexed 256-row pages. Suppose H is 52 and delivery 53 commits while 46 is in flight. The room is already watching. Its dispatcher will enqueue 53 even if the commit occurred between two polls. The writer finishes 52, skips any overlaps at or below 52 and takes 53 from the same queue used for 54 onward. A gap closes the connection. No second sender or mode switch can overtake replay.
+
+**Durability.** A dedicated dispatcher checks the committed cursor about every 90 ms for each active match, then reads one ordered page and a consistent card when it changes. It advances only after offering each event. There is no transient publication to lose. Even a final commit followed by silence is discovered by the next successful poll. A failed read retries from the last offered sequence. The cost is roughly eleven small cursor reads per second for one watched match and up to one polling interval of added latency under normal load. The simulator never waits for network writes. Additional matches share the dispatcher, so a stalled database can delay all rooms.
+
+**Isolation.** Each writer has a 128-frame queue, sends native pings every ten seconds during live service and monitors pong responses. Overflow disconnects that subscriber asynchronously. Peers recover by requesting replay from their last applied cursor. Close, error and writer exit remove subscriptions. The last departing fan retires the room. Long replays retain at most a page plus the queue per writer. Concurrent replay traffic, database contention, socket memory and outbound bandwidth still need capacity planning.
