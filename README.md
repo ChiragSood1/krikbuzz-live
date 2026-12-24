@@ -43,6 +43,11 @@ Create your own fan account with a display name (1–60 characters), email addre
 
 To enable the optional demo admin, set both `DEMO_ADMIN_EMAIL` and `DEMO_ADMIN_PASSWORD` in the private environment and recreate the app with `docker compose up -d --wait app`. Use a dedicated address and a random 16–128 character password. Never use a fan account. Leave both blank to disable admin login. The simulator path tests access control only and performs no action.
 
+### Pending before public deployment
+
+- Persistent login with a documented renewal, revocation and sign-out policy. Current browser sessions end on reload.
+- Authentication rate limiting for registration and login, with abuse and legitimate retry tests. These endpoints currently have no application throttle.
+
 ## Development and tests
 
 To run the API separately, start from the root with the local `.env` above, Java 21 and `unzip`. Use a dedicated local database. The tests run migrations and open a random HTTP port.
@@ -77,7 +82,7 @@ Phase 1 local checks by Codex on Dec 23, 2026
 - The packaged Java application rejected a short signing key and incomplete admin configuration. An enabled admin reached 404 on the reserved simulator route. After removal and restart, admin login returned 401 and the previous token received 403.
 - `npm ci`, `npm run build`, the Docker build and `CHROME_CHANNEL=chrome npm test` passed. All 9 browser checks passed against the packaged app on a separate Compose database. The network failure was injected. Expiry used the browser test clock. Signup, duplicate detection and login used the real API.
 - Recreating both containers with the same volume preserved the fan UUID and login. The old fan token returned 403 on the simulator path. Both account dialogs fit at 320, 390, 768 and 1440 px and returned focus on Escape.
-- [GitHub Actions run 2](https://github.com/ChiragSood1/krikbuzz-live/actions/runs/51392363673) passed for the environment template before Phase 1. Phase 1 CI execution is pending.
+- [GitHub Actions run 2](https://github.com/ChiragSood1/krikbuzz-live/actions/runs/51392363673) passed for the environment template before Phase 1. [GitHub Actions run 3](https://github.com/ChiragSood1/krikbuzz-live/actions/runs/51592403063) passed for Phase 1 at `4d0a960`.
 
 #### Phase 0 baseline
 
@@ -125,3 +130,4 @@ Local checks by Codex on Dec 23, 2026, macOS arm64, Java 21, PostgreSQL 17.12, N
 | Environment template | Codex added an example with a blank required password and narrowed the Git exception to the root template. | Gitleaks history scan, ignore rules and Compose validation with and without a generated password. | Scans cannot rule out every sensitive value. |
 | Phase 1 API | Codex implemented signup, login, PostgreSQL uniqueness and JWT role checks. Added a check for the currently enabled admin UUID. | 14 Java tests and temporary-admin restart checks passed. | Local only. No simulator action or remote CI claim. |
 | Phase 1 UI | Codex built the account dialog and in-memory session. Corrected lost keyboard focus by waiting for the native close event. | The focused regression passed three times, then all 9 browser tests passed. | Chrome on macOS, no physical phone or screen-reader review. |
+| Phase 2 scoring | Codex separated weighted selection from pure cricket transitions, tracking attempted and legal deliveries independently. | 12 engine tests passed, including invariants across 10,000 seeded deliveries. | Fictional five-over format with the scoring limits in ARCHITECTURE.md. |
