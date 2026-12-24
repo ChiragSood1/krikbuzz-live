@@ -2,7 +2,7 @@
 
 India AI Open 2026 · Full Stack Developer · Build
 
-**Phase 1** adds fan signup, login and server-side roles. The connection check stays public. Match simulation and AI are still pending. [Architecture and restart behavior](ARCHITECTURE.md)
+**Phase 2** runs a persistent five-over cricket simulation. Inspect the [demo scorecard](http://127.0.0.1:8080/api/matches/demo) without signing in. The home page still shows connection and account controls. Live match UI, WebSockets and AI are pending. [Architecture and restart behavior](ARCHITECTURE.md)
 
 ## Run the production build locally
 
@@ -17,6 +17,25 @@ curl -i http://127.0.0.1:8080/api/health
 
 Open [the app](http://127.0.0.1:8080/). Expect **API connected** and HTTP 200 with exactly `{"status":"ok"}`. Follow logs with `docker compose logs -f app`. Stop with `docker compose down`. The named database volume persists, so keep the generated password. Avoid `down -v` on any data you need.
 
+### Two-minute cricket demo
+
+The server starts the simulated Pune Falcons and Jaipur Comets automatically. Each side has up to 30 legal balls. A new game starts on the next tick after a result. Open [the match list](http://127.0.0.1:8080/api/matches) and expand the active innings for batting, bowling and partnerships.
+
+Capture the snapshot sequence, wait eight seconds and print only newer deliveries with Python 3.
+
+```sh
+base=http://127.0.0.1:8080/api/matches/demo
+since=$(curl -fsS "$base" | python3 -c 'import json,sys; m=json.load(sys.stdin); print(m["game"]["gameId"],m["innings"],m["score"],file=sys.stderr); print(m["seq"])')
+echo "Starting at sequence $since"
+sleep 8
+curl -fsS "$base/balls?since=$since" | python3 -c '
+import sys,json
+for b in json.load(sys.stdin)["balls"]:
+    print(b["seq"], b["outcome"], b["score"]["overs"], b["score"]["runs"])'
+```
+
+The first number should be one greater than the saved sequence. Wides and no-balls can repeat the overs display. Run `docker compose restart app` then `docker compose up -d --wait app`. Repeat the final curl command with the original `since`. The earlier rows should be unchanged and newly committed deliveries should follow them. Preserve the database volume.
+
 ### Two-minute account demo
 
 1. Open the home page as a guest. Select **Sign in**, then press Escape to return to the same button.
@@ -29,7 +48,7 @@ Open [the app](http://127.0.0.1:8080/). Expect **API connected** and HTTP 200 wi
 1. Keep the page open. Use the Network tab to inspect the JSON response to **Check again**.
 2. Run `docker compose stop app`. Press **Check again** on that open page. It should show **API unavailable**. The status reflects the last request.
 3. Run `docker compose start --wait app`. Press **Retry**. Expect **API connected**.
-4. Run `docker compose exec db psql -U krikbuzz -d krikbuzz -c 'SELECT version, success FROM public.flyway_schema_history;'`. V1 and V2 should each appear once.
+4. Run `docker compose exec db psql -U krikbuzz -d krikbuzz -c 'SELECT version, success FROM public.flyway_schema_history;'`. V1, V2 and V3 should each appear once.
 
 ### Example environment
 
@@ -41,7 +60,7 @@ Compose publishes PostgreSQL only on loopback. Change `DB_PORT` if needed. Insid
 
 Create your own fan account with a display name (1–60 characters), email address and password (8–128 characters). Sign up with `POST /api/auth/signup` (201) and log in with `POST /api/auth/login` (200). Both return a bearer token and the public user fields `id`, `email`, `name`, `role`. Tokens expire after one hour. Invalid input returns 400, a duplicate signup 409 and incorrect credentials 401.
 
-To enable the optional demo admin, set both `DEMO_ADMIN_EMAIL` and `DEMO_ADMIN_PASSWORD` in the private environment and recreate the app with `docker compose up -d --wait app`. Use a dedicated address and a random 16–128 character password. Never use a fan account. Leave both blank to disable admin login. The simulator path tests access control only and performs no action.
+To enable the optional demo admin, set both `DEMO_ADMIN_EMAIL` and `DEMO_ADMIN_PASSWORD` in the private environment and recreate the app with `docker compose up -d --wait app`. Use a dedicated address and a random 16–128 character password. Never use a fan account. Leave both blank to disable admin login. Log in as the configured admin and send the returned bearer token to `POST /api/matches/demo/simulate` with no body. Each successful request adds one delivery immediately and returns it with HTTP 200. Retrying can add another ball. Guests receive 401 and fans receive 403.
 
 ### Pending before public deployment
 
@@ -76,7 +95,16 @@ To test the production container instead, start Compose as above and run `npm ci
 
 ### Verification record
 
-Phase 1 local checks by Codex on Dec 23, 2026
+Phase 2 local checks by Codex on Dec 24, 2026
+
+- `./mvnw -B -ntp clean verify` passed 35 tests with PostgreSQL, including 10,000 seeded deliveries, rollback, a cold restart with a pending free hit, 260-event HTTP replay and concurrent admin and simulator calls.
+- `npm ci`, `npm run build`, Docker build and `BASE_URL=http://127.0.0.1:18080 CHROME_CHANNEL=chrome npm test` passed on an isolated Compose project. All 10 Playwright checks passed, including automatic delivery generation. The original local volume upgraded to V3 and served health, snapshots and replay.
+- Observed 66 consecutive deliveries on the isolated demo including a game change. Mean generation interval was 2.512 s, maximum 2.531 s, zero of 65 intervals above 3 s. Measured server timestamps locally, excluding deliberate downtime and admin traffic.
+- Restarted the app at 66 and resumed at 67. Then 24 admin calls and two automatic deliveries all persisted. Restarted after game two ended at 119. Game three began at 120. Checked replay order and scoring totals. Public hosting and client delivery latency are unverified.
+
+#### Phase 1 baseline
+
+Local checks by Codex on Dec 23, 2026
 
 - `./mvnw -B -ntp clean verify` passed 14 tests on an isolated Compose database. Eight cover accounts and authorization, six cover health and migrations.
 - The packaged Java application rejected a short signing key and incomplete admin configuration. An enabled admin reached 404 on the reserved simulator route. After removal and restart, admin login returned 401 and the previous token received 403.
@@ -100,8 +128,8 @@ Local checks by Codex on Dec 23, 2026, macOS arm64, Java 21, PostgreSQL 17.12, N
 | Requirement | Contract or target | Implementation | Local test / evidence | Live evidence | Remaining work |
 | --- | --- | --- | --- | --- | --- |
 | Foundation | `GET /api/health` | [HealthController](server/src/main/java/in/krikbuzz/health/HealthController.java) | [Java](server/src/test/java/in/krikbuzz/health/HealthContractTest.java) and [browser](client/tests/connection.spec.ts) passed | Pending | HTTP liveness only |
-| M1 | `POST /api/auth/signup` and `/api/auth/login` | [Auth](server/src/main/java/in/krikbuzz/auth) | [8 Java tests](server/src/test/java/in/krikbuzz/auth/AuthContractTest.java) and [4 browser tests](client/tests/auth.spec.ts) passed | Pending | Actual admin simulation belongs to M2 |
-| M2 | `GET /api/matches`, `GET /api/matches/:id/balls?since=<seq>`, admin `POST /api/matches/:id/simulate` | — | — | Pending | Persistent score, exclusive ordered replay, looping `demo` every ≤3 s |
+| M1 | `POST /api/auth/signup` and `/api/auth/login` | [Auth](server/src/main/java/in/krikbuzz/auth) | [8 Java tests](server/src/test/java/in/krikbuzz/auth/AuthContractTest.java) and [4 browser tests](client/tests/auth.spec.ts) passed | Pending | Persistent login and auth rate limiting |
+| M2 | `GET /api/matches`, `GET /api/matches/:id/balls?since=<seq>`, admin `POST /api/matches/:id/simulate` | [Engine, API and scheduler](server/src/main/java/in/krikbuzz/match) | [Java tests](server/src/test/java/in/krikbuzz/match), [admin race](server/src/test/java/in/krikbuzz/auth/AuthContractTest.java) and [packaged replay](client/tests/matches.spec.ts) passed | Pending | Verify cadence on the deployed host |
 | M3 | `/ws?matchId=<id>&since=<seq>` | — | — | Pending | Native WS, replay before live, 50 clients within 1 s |
 | M4 | `POST /api/matches/:id/predictions`, `GET /api/matches/:id/leaderboard` | — | — | Pending | Locking, uniqueness, scoring, live ranks |
 | M5 | `POST /api/matches/:id/chat` | — | — | Pending | Live chat, 5 per 10 s, AI blocks with 422 |
@@ -116,6 +144,8 @@ Local checks by Codex on Dec 23, 2026, macOS arm64, Java 21, PostgreSQL 17.12, N
 ### Wire format to preserve
 
 - Signup takes `{email,password,name}`, login takes `{email,password}`. Both return `{token,user}`. Protected HTTP requests use `Authorization: Bearer <token>`. Match reads stay public.
+- `GET /api/matches` returns an array. `GET /api/matches/demo` returns one snapshot with `simulated: true`, its exact `seq`, active game and `nextPrediction`. Game, innings and over numbers start at 1. Each delivery identifies the next legal slot (`ballInOver`) and the actual attempt (`attemptInOver`).
+- `GET /api/matches/demo/balls?since=0` returns all history through the sequence at request start. Omitted `since` defaults to zero. Negative or nonnumeric cursors return 400 and an unknown match returns 404.
 - Balls return `{"balls":[...]}` with ascending integer sequences strictly greater than `since`. WebSocket delivery messages have `"type":"ball"` and integer `seq`. Other event types never advance this cursor.
 - Predictions take `{innings,over,bucket}` with strings `0-5`, `6-10` or `11+`. Chat takes `{text}`. Ask takes `{question}` and returns `{"answer":"..."}`.
 
@@ -132,3 +162,4 @@ Local checks by Codex on Dec 23, 2026, macOS arm64, Java 21, PostgreSQL 17.12, N
 | Phase 1 UI | Codex built the account dialog and in-memory session. Corrected lost keyboard focus by waiting for the native close event. | The focused regression passed three times, then all 9 browser tests passed. | Chrome on macOS, no physical phone or screen-reader review. |
 | Phase 2 scoring | Codex separated weighted selection from pure cricket transitions, tracking attempted and legal deliveries independently. | 12 engine tests passed, including invariants across 10,000 seeded deliveries. | Fictional five-over format with the scoring limits in ARCHITECTURE.md. |
 | Phase 2 storage | Codex implemented row-locked appends, indexed delivery history and bounded game snapshots. | Four PostgreSQL integration tests passed, including replay of 310 balls, rollback, concurrent reader isolation and game archival. | One database and local processes only. |
+| Phase 2 simulation | Codex connected scheduled and authorized writes to one transaction, streamed ordered REST history and added restart and concurrency checks. | 35 Java tests and 10 Playwright checks passed. Verified two real container restarts and measured a full game locally. | One scheduler, local PostgreSQL, no WebSocket latency or deployed performance claim. |

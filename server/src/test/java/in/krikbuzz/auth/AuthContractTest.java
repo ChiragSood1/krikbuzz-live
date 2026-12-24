@@ -6,10 +6,19 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
+import in.krikbuzz.match.CricketEngine;
+import in.krikbuzz.match.Delivery;
+import in.krikbuzz.match.MatchSimulator;
+import in.krikbuzz.match.MatchStore;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
@@ -32,7 +41,7 @@ import tools.jackson.databind.json.JsonMapper;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = "krikbuzz.simulation.enabled=false")
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class AuthContractTest {
     private static final String SIGNUP = "/api/auth/signup";
@@ -51,6 +60,8 @@ class AuthContractTest {
     @LocalServerPort int port;
     @Autowired JdbcTemplate db;
     @Autowired UserRepository users;
+    @Autowired MatchSimulator simulator;
+    @Autowired MatchStore store;
     @Autowired JwtEncoder encoder;
     @Autowired JwtDecoder decoder;
     @Autowired PasswordEncoder passwords;
@@ -128,7 +139,7 @@ class AuthContractTest {
     }
 
     @Test
-    void serverEnforcesSimulatorAccessBeforeRouting() {
+    void serverEnforcesSimulatorAccessBeforeRouting() throws Exception {
         var signup = post(SIGNUP, signupBody("viewer" + DOMAIN), null);
         String fan = body(signup).get("token").asString();
         assertThat(post(SIMULATE, Map.of(), null).statusCode()).isEqualTo(401);
@@ -136,9 +147,54 @@ class AuthContractTest {
         var admin = post(LOGIN, Map.of("email", ADMIN, "password", PASSWORD), null);
         assertThat(admin.statusCode()).isEqualTo(200);
         assertThat(body(admin).get("user").get("role").asString()).isEqualTo("admin");
-        // Only Spring's missing-route handling remains once authorization succeeds.
-        assertThat(post(SIMULATE, Map.of(), body(admin).get("token").asString()).statusCode())
-                .isIn(404, 405);
+        String token = body(admin).get("token").asString();
+        String id = "race-" + UUID.randomUUID();
+        db.update("INSERT INTO krikbuzz.match_streams (id) VALUES (?)", id);
+        try {
+            String path = "/api/matches/" + id + "/simulate";
+            assertThat(post(path, Map.of(), null).statusCode()).isEqualTo(401);
+            assertThat(post(path, Map.of(), fan).statusCode()).isEqualTo(403);
+            assertThat(store.cursor(id)).isZero();
+            var response = post(path, Map.of(), token);
+            assertThat(response.statusCode()).isEqualTo(200);
+            assertThat(body(response).get("seq").asLong()).isOne();
+            assertThat(json.readValue(response.body(), Delivery.class)).isEqualTo(store.page(id, 0, 1).getFirst());
+            raceAdminAndScheduledWrites(id, path, token);
+        } finally {
+            db.update("DELETE FROM krikbuzz.deliveries WHERE match_id = ?", id);
+            db.update("DELETE FROM krikbuzz.games WHERE match_id = ?", id);
+            db.update("DELETE FROM krikbuzz.match_streams WHERE id = ?", id);
+        }
+    }
+
+    private void raceAdminAndScheduledWrites(String id, String path, String token) throws Exception {
+        var gate = new CountDownLatch(1);
+        var tasks = new ArrayList<Future<Long>>();
+        try (var workers = Executors.newFixedThreadPool(8)) {
+            for (int i = 0; i < 24; i++) {
+                boolean scheduled = i % 2 == 0;
+                tasks.add(workers.submit(() -> {
+                    gate.await();
+                    if (scheduled) return simulator.advance(id).seq();
+                    var response = post(path, Map.of(), token);
+                    assertThat(response.statusCode()).isEqualTo(200);
+                    return body(response).get("seq").asLong();
+                }));
+            }
+            gate.countDown();
+            var assigned = new ArrayList<Long>();
+            for (var task : tasks) assigned.add(task.get(15, TimeUnit.SECONDS));
+            assertThat(assigned).containsExactlyInAnyOrderElementsOf(
+                    java.util.stream.LongStream.rangeClosed(2, 25).boxed().toList());
+        }
+        assertThat(store.cursor(id)).isEqualTo(25);
+        var history = store.page(id, 0, 25);
+        assertThat(history).hasSize(25);
+        var rebuilt = CricketEngine.demo();
+        for (Delivery ball : history) {
+            rebuilt = CricketEngine.play(rebuilt, ball.outcome()).game();
+        }
+        assertThat(store.snapshot(id).game()).isEqualTo(rebuilt);
     }
 
     @Test

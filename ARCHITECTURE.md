@@ -2,7 +2,7 @@
 
 ## Phase 0 decisions
 
-- One Java 21 Spring Boot application, with packages by feature. The only feature is `health`. Keeping a single process gives us one deployment unit and a straightforward Java debugging path.
+- One Java 21 Spring Boot application, with packages by feature. The first feature was `health`. Keeping a single process gives us one deployment unit and a straightforward Java debugging path.
 - Spring Boot starts embedded Tomcat and initializes the PostgreSQL connection pool. Flyway checks migration history in `public.flyway_schema_history` and runs pending SQL before startup completes. V1 creates the `krikbuzz` schema. Future migrations should qualify application tables with that schema. Never edit an applied migration.
 - PostgreSQL data belongs in the Compose volume locally, and in an external persistent database in production. The database account needs permission to create the schema and migration history. Use a dedicated development database for tests. They start the application and run migrations.
 - `GET /api/health` is public liveness. Spring MVC dispatches to `HealthController.health()`. Jackson serializes the Java record and `Cache-Control: no-store` prevents stale checks. A database outage during startup prevents a successful start. An outage later can leave liveness green. Use separate dependency monitoring for readiness.
@@ -54,7 +54,7 @@ No hosting provider or public app URL is configured. These are selection criteri
 
 The server signs one-hour JWTs with a dedicated HS256 key using Spring Security and Nimbus. Claims carry the account UUID, role, issuer and timestamps. There is no password or email in the claims. For protected calls, Spring verifies the signature, issuer and timestamps with mandatory expiry and zero clock skew. Keep server clocks synchronized. A stateless filter chain accepts explicit bearer credentials. Revisit CSRF protection before adding cookie-based authentication.
 
-The simulator matcher requires `ROLE_admin` before MVC dispatch. Missing or invalid credentials give 401, and a valid fan receives 403. A configured administrator currently reaches a missing route. No simulator controller exists yet. Public GET and HEAD requests remain open. Put any future private reads ahead of that rule.
+The simulator matcher requires `ROLE_admin` before MVC dispatch. Missing or invalid credentials give 401, and a valid fan receives 403. An enabled administrator reaches the simulation action in Phase 2. Public GET and HEAD requests remain open. Put any future private reads ahead of that rule.
 
 `DemoAdmin` is off by default. At startup an optional email and password pair inserts an admin or updates an existing admin password. PostgreSQL blocks any collision with a fan. Removing the pair and restarting disables admin login and suppresses admin authority on old tokens. Historical rows remain reserved. Changing the password alone does not revoke tokens. Rotate the signing key to invalidate all sessions immediately. No refresh or per-token revocation service exists in this phase.
 
@@ -89,3 +89,24 @@ References for scoring decisions include the [MCC Laws, especially 16, 17 and 21
 `MatchStore.append` locks one stream with `SELECT … FOR UPDATE`. A separate statement reads the current game after taking the lock under PostgreSQL READ COMMITTED. This matters when a second writer has waited for a commit. Scoring, card update, delivery insert and cursor advance share one transaction. Failure rolls them all back. No database sequence or history scan assigns delivery numbers. The Spring transaction proxy commits before handing the result to its caller.
 
 A snapshot joins the cursor and active card in one statement. Replay pins the committed upper cursor and reads ordered pages of at most 256 events from the primary key. New arrivals belong to the next request. There is no historical aggregate on the write path. The scorecard and event JSON shapes are persisted contracts. Future schema changes need compatible readers or data migrations.
+
+### Scheduled and admin requests
+
+```text
+Spring scheduler → tick() ──────────────────────┐
+POST simulate → JWT and admin role → controller ┘
+                         ↓
+            advance() → MatchStore.append()
+                         ↓
+            lock stream → load card → ready()
+                         ↓
+            select outcome → play() → build delivery
+                         ↓
+            write card + event + cursor → commit
+```
+
+One application instance schedules a tick at startup and waits 2.5 seconds after each completion. This avoids a burst after downtime. The next tick resumes from the database, including strike, pending free hit and the current over. Admin requests use the same lock and add independent deliveries. They do not change the timer. A slow database or contention can delay a tick beyond three seconds. Keep one scheduler active until there is explicit coordination between instances. The row lock serializes writers but running two schedulers would increase the pace.
+
+The snapshot points to the first over without an attempt. It can point to the chase opener during the last over of innings one. During the last over of the chase there is no further guaranteed over in that game, so the target is null. After a result it points to the next game's opening over. Phase 2 only exposes this coordinate.
+
+Replay writes JSON progressively without holding a transaction open for the network. An interrupted response should be retried from the last locally applied cursor. Full history still costs bandwidth and database reads proportional to the number of events returned. For a current score, read one snapshot and request only the missing events. Monitor storage growth as each delivery is retained.

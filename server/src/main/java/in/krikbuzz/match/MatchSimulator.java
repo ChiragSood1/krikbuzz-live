@@ -1,0 +1,33 @@
+package in.krikbuzz.match;
+
+import java.util.concurrent.ThreadLocalRandom;
+
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.scheduling.annotation.EnableScheduling;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Service;
+
+@Service
+public class MatchSimulator {
+    public static final String DEMO = "demo";
+    private final MatchStore store;
+
+    MatchSimulator(MatchStore store) {
+        this.store = store;
+    }
+
+    public Delivery advance(String matchId) {
+        return store.append(matchId, game -> DeliveryGenerator.select(game, ThreadLocalRandom.current()));
+    }
+
+    @Scheduled(fixedDelay = 2500)
+    void tick() {
+        advance(DEMO);
+    }
+
+    @Configuration(proxyBeanMethods = false)
+    @ConditionalOnProperty(name = "krikbuzz.simulation.enabled", matchIfMissing = true)
+    @EnableScheduling
+    static class Scheduling {}
+}
