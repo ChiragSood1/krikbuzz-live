@@ -93,7 +93,17 @@ Open http://127.0.0.1:5173. In another terminal from `client/`, run `npx playwri
 
 To test the production container instead, start Compose as above and run `npm ci` and `npm test` in `client/` with the browser installed. The default target is port 8080. Use a disposable local target for browser tests. They create random fan accounts and leave them in that database.
 
+### Verify live delivery
+
+With Node 22 and the packaged app running, run `node scripts/verify-feed.mjs` from the repo root. Set `BASE_URL` for another authorized origin. Allow about 130 seconds with no restarts or manual simulation. The probe opens 50 native sockets, starts after every handshake, checks the next 50 live sequences against REST and waits for a subsequent ball to expose late duplicates. It reports nearest-rank latency percentiles from server creation time to receipt in Node. The optional score protocol brackets server time before and after the run. Uncertainty estimates assume stable clocks between probes. This excludes browser rendering.
+
 ### Verification record
+
+Phase 3 local transport check by Codex on Dec 24, 2026, server source at `d48f39e`
+
+- Docker Compose on loopback port 18080, sequences 18–67. Received 2,500 of 2,500. Zero missing, duplicate, out of order, disconnected or at least 1 s late.
+- Generation to receipt in ms, p50 62.9, p95 106.7, p99 111.3, maximum 112.2 (client 1, sequence 40). Estimated server clock offset −1.38 ms with ±3.74 ms uncertainty. Maximum receipt interval 2.597 s rounded up, maximum generation interval 2.518 s. Live host verification pending.
+
 
 [GitHub Actions run 4](https://github.com/ChiragSood1/krikbuzz-live/actions/runs/51595916293) passed for Phase 2 at `d292009`.
 
@@ -166,3 +176,4 @@ Local checks by Codex on Dec 23, 2026, macOS arm64, Java 21, PostgreSQL 17.12, N
 | Phase 2 storage | Codex implemented row-locked appends, indexed delivery history and bounded game snapshots. | Four PostgreSQL integration tests passed, including replay of 310 balls, rollback, concurrent reader isolation and game archival. | One database and local processes only. |
 | Phase 2 simulation | Codex connected scheduled and authorized writes to one transaction, streamed ordered REST history and added restart and concurrency checks. | 35 Java tests and 10 Playwright checks passed. Verified two real container restarts and measured a full game locally. | One scheduler, local PostgreSQL, no WebSocket latency or deployed performance claim. |
 | Phase 3 transport | Codex built native WebSocket replay and fan-out from committed PostgreSQL rows with a bounded queue and a single writer per connection. | 40 Java tests passed locally. Paused a test writer at 46, committed 53 and verified ordered delivery through 54. Tested separate matches, rollback, cleanup, duplicate suppression and overflow. | The blocked writer and queue limit use test doubles. Replay, transactions and native network clients also ran against real PostgreSQL and Spring Boot. |
+| Phase 3 load check | Codex wrote a Node 22 socket probe with REST reconciliation and clock bracketing. | 50 clients × 50 deliveries passed locally. | Same-machine Docker traffic, plain ball protocol, no public proxy or rendering time. |
