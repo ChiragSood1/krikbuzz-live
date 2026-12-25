@@ -56,6 +56,21 @@ class CommentaryTest {
     }
 
     @Test
+    void limitsBacklogPerClaimAndHonorsTheSharedHostedBudget() {
+        tx.executeWithoutResult(status -> {
+            status.setRollbackOnly();
+            db.update("DELETE FROM krikbuzz.commentary_budget WHERE day=(now() AT TIME ZONE 'UTC')::date");
+            for (int i=0;i<8;i++) append();
+            var batch = queue.claim(id,1);
+            assertThat(batch).hasSize(6);
+            assertThat(batch.getFirst().ball().seq()).isEqualTo(8);
+            assertThat(queue.withinBudget(1)).isFalse();
+            assertThat(queue.claim(id,1)).isEmpty();
+            assertThat(queue.read(id,0L).getFirst().status()).isEqualTo("PENDING");
+        });
+    }
+
+    @Test
     void thirdAbandonedLeaseBecomesTerminal() {
         append();
         for (int n=1;n<=3;n++) {

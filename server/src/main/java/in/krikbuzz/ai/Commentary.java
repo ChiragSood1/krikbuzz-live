@@ -50,7 +50,7 @@ class Commentary {
 
     @PostConstruct
     void start() {
-        if (budget > 0) timer.scheduleAtFixedRate(() -> {
+        if (budget > 0) timer.scheduleWithFixedDelay(() -> {
             try {
                 if (local || store.withinBudget(budget)) process("demo", budget);
             } catch (RuntimeException error) {

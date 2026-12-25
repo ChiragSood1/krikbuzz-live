@@ -46,7 +46,7 @@ public class CommentaryStore {
                 SELECT d.payload, c.attempts FROM krikbuzz.commentary c
                 JOIN krikbuzz.deliveries d USING(match_id,seq)
                 WHERE c.match_id=? AND status IN ('PENDING','RUNNING') AND due<=statement_timestamp()
-                ORDER BY c.seq DESC LIMIT 4 FOR UPDATE OF c SKIP LOCKED
+                ORDER BY c.seq DESC LIMIT 6 FOR UPDATE OF c SKIP LOCKED
                 """).param(match).query((r,i) -> new Job(json.readValue(r.getString(1), Delivery.class),
                         r.getInt(2)+1)).list();
         if (jobs.isEmpty()) return jobs;
