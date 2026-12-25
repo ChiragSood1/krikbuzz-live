@@ -94,7 +94,7 @@ class AskTest {
         assertThat(result.at("/evidence/0/outcome").asString()).isEqualTo("WIDE");
         assertThat(result.at("/evidence/2/seq").asInt()).isEqualTo(9);
         assertThat(answer("What happened in the last two overs?", "RECENT_OVERS"))
-                .contains("I1 over 1 — 6 runs","I1 over 2 — 7 runs");
+                .contains("I1 over 1 — 6 runs","I1 over 2 — 7 runs, 1 wicket.").doesNotContain("1 wickets");
     }
 
     @Test

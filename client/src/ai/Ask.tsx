@@ -21,7 +21,7 @@ export function Ask({ live }: { live: boolean }) {
         onClick={() => { edit(example); void ask(example) }}>{example}</button></p>)}
     </details>
     {!live && <p>Questions resume when connected.</p>}
-    <div role="status">{busy ? 'Checking the scorebook…' : error || response?.answer}</div>
+    <div aria-live="polite" aria-atomic="true">{busy ? 'Checking the scorebook…' : error || response?.answer}</div>
     {response && <>
       <p>Game {response.gameId} · As of delivery #{response.asOfSeq}</p>
       {response.evidence.length > 0 && <details>

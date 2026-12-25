@@ -20,6 +20,7 @@ test('match question shows a fixed evidence cursor, stays readable during play a
   await ask.getByRole('textbox').fill('What is the score?')
   await ask.getByRole('button', { name: 'Ask', exact: true }).click()
   await expect(ask).toContainText('unavailable')
+  await expect(ask.locator('[aria-live="polite"]')).toContainText('unavailable')
   failed = false
   await ask.getByRole('button', { name: 'Ask', exact: true }).click()
   await ask.getByText('Inspect deliveries', { exact: false }).click()

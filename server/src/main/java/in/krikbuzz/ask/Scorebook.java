@@ -77,7 +77,7 @@ class Scorebook {
         List<Delivery> filter(Predicate<Delivery> predicate) { return balls.stream().filter(predicate).toList(); }
         String list(List<String> ids) { return ids.stream().map(names::get).collect(Collectors.joining(", ")); }
 
-        String count(int number, String singular, String plural) {
+        String count(long number, String singular, String plural) {
             return number+" "+(number==1 ? singular : plural);
         }
 
@@ -94,7 +94,7 @@ class Scorebook {
                     if (batting.isEmpty()) yield empty("No batter has faced a ball yet.");
                     int max = batting.stream().mapToInt(Batter::runs).max().orElseThrow();
                     var ids = batting.stream().filter(b -> b.runs()==max).map(Batter::playerId).toList();
-                    yield result("Top score in this game — "+list(ids)+" with "+max+" runs.",
+                    yield result("Top score in this game — "+list(ids)+" with "+count(max,"run","runs")+".",
                             filter(d -> ids.contains(d.strikerId())));
                 }
                 case MOST_WICKETS -> {
@@ -135,8 +135,8 @@ class Scorebook {
                 case PARTNERSHIP -> {
                     if (game.result()!=null) yield empty("No current partnership. The game has ended.");
                     var p = current.partnerships().getLast();
-                    yield result(list(List.of(p.batterA(),p.batterB()))+" — "+p.runs()+" runs in "
-                            +p.legalBalls()+" legal balls together.",innings.stream().filter(d ->
+                    yield result(list(List.of(p.batterA(),p.batterB()))+" — "+count(p.runs(),"run","runs")+" in "
+                            +count(p.legalBalls(),"legal ball","legal balls")+" together.",innings.stream().filter(d ->
                             Set.of(d.strikerId(),d.nonStrikerId()).containsAll(List.of(p.batterA(),p.batterB()))).toList());
                 }
                 case BOUNDARIES -> {
@@ -151,8 +151,9 @@ class Scorebook {
                     var finish = balls.getLast().result();
                     if (finish==null) yield empty("Previous result unavailable.");
                     String winner = game.first().id().equals(finish.winner()) ? game.first().name() : game.second().name();
-                    String line = finish.by()==Finish.TIE ? "tied" : winner+" won by "+finish.margin()+" "
-                            +finish.by().name().toLowerCase(Locale.ROOT);
+                    String line = finish.by()==Finish.TIE ? "tied" : winner+" won by "
+                            +(finish.by()==Finish.RUNS ? count(finish.margin(),"run","runs")
+                                    : count(finish.margin(),"wicket","wickets"));
                     yield result("Game "+gameId+" — "+line+".",balls);
                 }
                 case REFUSE -> empty(Question.UNSUPPORTED);
@@ -166,13 +167,13 @@ class Scorebook {
                 int high = Collections.max(totals.values());
                 var leaders = totals.keySet().stream().filter(o -> totals.get(o)==high).toList();
                 return result("Most expensive so far — "+leaders.stream().map(Over::label)
-                        .collect(Collectors.joining(", "))+" with "+high+" runs (partial overs included).",
+                        .collect(Collectors.joining(", "))+" with "+count(high,"run","runs")+" (partial overs included).",
                         filter(d -> leaders.contains(Over.of(d))));
             }
             var latest = totals.keySet().stream().skip(Math.max(0, totals.size()-q.overs())).toList();
             String recap = latest.stream().map(o -> {
                 long wickets = balls.stream().filter(d -> Over.of(d).equals(o) && d.wicketType()!=null).count();
-                return o.label()+" — "+totals.get(o)+" runs, "+wickets+" wickets";
+                return o.label()+" — "+count(totals.get(o),"run","runs")+", "+count(wickets,"wicket","wickets");
             }).collect(Collectors.joining(". "));
             return result("Latest "+count(latest.size(),"over","overs")+" including partials. "+recap+".",
                     filter(d -> latest.contains(Over.of(d))));
