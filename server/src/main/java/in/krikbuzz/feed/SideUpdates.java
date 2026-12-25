@@ -12,15 +12,20 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionalEventListener;
 
 @Component
-class BoardUpdates {
+class SideUpdates {
     private final MatchHub hub;
     private final Leaderboard board;
     private final Set<String> dirty = ConcurrentHashMap.newKeySet();
     private final ScheduledExecutorService worker = Executors.newSingleThreadScheduledExecutor();
 
-    BoardUpdates(MatchHub hub, Leaderboard board) {
+    SideUpdates(MatchHub hub, Leaderboard board) {
         this.hub = hub;
         this.board = board;
+    }
+
+    @TransactionalEventListener
+    void chat(in.krikbuzz.chat.ChatStore.Message message) {
+        hub.publishSideEvent(message.matchId(), "chat", message);
     }
 
     @TransactionalEventListener
@@ -41,7 +46,7 @@ class BoardUpdates {
                 hub.publishSideEvent(id, "leaderboard", board.read(id, null));
             } catch (RuntimeException failed) {
                 dirty.add(id);
-                LoggerFactory.getLogger(BoardUpdates.class).warn("Leaderboard refresh failed, retrying");
+                LoggerFactory.getLogger(SideUpdates.class).warn("Leaderboard refresh failed, retrying");
             }
         }
     }

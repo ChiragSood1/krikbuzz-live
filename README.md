@@ -2,7 +2,7 @@
 
 India AI Open 2026 · Full Stack Developer · Build
 
-**Phase 4** opens directly into a [live simulated match](http://127.0.0.1:8080/). Watch as a guest, inspect player figures and explore the latest deliveries. The scoreboard recovers from disconnects over native WebSockets. Predict the next over and follow the game leaderboard. Chat and AI are pending. [Architecture and restart behavior](ARCHITECTURE.md)
+**Phase 5** opens directly into a [live simulated match](http://127.0.0.1:8080/). Watch as a guest, inspect player figures and explore the latest deliveries. The scoreboard recovers from disconnects over native WebSockets. Predict the next over and follow the game leaderboard. Read fan chat or sign in to post with moderation enabled. [Architecture and restart behavior](ARCHITECTURE.md)
 
 ## Run the production build locally
 
@@ -159,7 +159,7 @@ Local checks by Codex on Dec 23, 2026, macOS arm64, Java 21, PostgreSQL 17.12, N
 | M2 | `GET /api/matches`, `GET /api/matches/:id/balls?since=<seq>`, admin `POST /api/matches/:id/simulate` | [Engine, API and scheduler](server/src/main/java/in/krikbuzz/match) and [scoreboard](client/src/live/Match.tsx) | [Java tests](server/src/test/java/in/krikbuzz/match), [admin race](server/src/test/java/in/krikbuzz/auth/AuthContractTest.java) and [packaged replay](client/tests/matches.spec.ts) passed | Pending | Verify cadence on the deployed host |
 | M3 | `/ws?matchId=<id>&since=<seq>` | [WebSocket hub](server/src/main/java/in/krikbuzz/feed) | [Replay and isolation](server/src/test/java/in/krikbuzz/feed), [browser](client/tests/live.spec.ts) and [50 sockets](scripts/verify-feed.mjs) passed | Pending | Verify delivery and reconnect on the deployed host |
 | M4 | `POST /api/matches/:id/predictions`, `GET /api/matches/:id/leaderboard` | [Predictions](server/src/main/java/in/krikbuzz/prediction) and [React](client/src/prediction) | [Race and scoring](server/src/test/java/in/krikbuzz/prediction) and [two fans](client/tests/prediction.spec.ts) passed | Pending | Verify on deployed host |
-| M5 | `POST /api/matches/:id/chat` | — | — | Pending | Live chat, 5 per 10 s, AI blocks with 422 |
+| M5 | `POST /api/matches/:id/chat` | [Chat](server/src/main/java/in/krikbuzz/chat) | [HTTP and WebSocket](server/src/test/java/in/krikbuzz/chat) and [browser](client/tests/chat.spec.ts) | Pending | Check hosted moderation |
 | M6 | Per-ball commentary and `POST /api/matches/:id/ask` | — | — | Pending | Asynchronous commentary, grounded answers and refusals |
 | M7 | Responsive and accessible UI | [Live view](client/src/live) and [account dialog](client/src/auth/Account.tsx) | Retry, keyboard, timeout, widths passed | Pending | Remaining features and assistive technology checks |
 | G1 | Redis fan-out across two instances | — | — | Pending | Optional scaling |
@@ -176,6 +176,18 @@ Local checks by Codex on Dec 23, 2026, macOS arm64, Java 21, PostgreSQL 17.12, N
 - Balls return `{"balls":[...]}` with ascending integer sequences strictly greater than `since`. WebSocket delivery messages have `"type":"ball"` and integer `seq`. Other event types never advance this cursor.
 - Open a native WebSocket at `ws://127.0.0.1:8080/ws?matchId=demo&since=45` to receive all available balls after 45, followed by live deliveries. Choose an existing cursor. A normal HTTP GET without Upgrade receives 400. A future cursor closes with 1008. The optional `krikbuzz.score.v1` subprotocol also returns `{"type":"score","snapshot":{...},"serverTime":"..."}` after replay and each live batch.
 - Predictions take `{innings,over,bucket}` with strings `0-5`, `6-10` or `11+`. Chat takes `{text}`. Ask takes `{question}` and returns `{"answer":"..."}`.
+
+### Chat and model setup
+
+Public `GET /api/matches/demo/chat` returns the latest 50 messages in ascending order. Add `?since=<messageId>` to page forward by 100. Authenticated `POST` to the same path takes `{"text":"What a brilliant shot!"}` (one line, 1–280 characters). Reuse the optional UUID `Idempotency-Key` header on uncertain retries. Expect 201, 400 for validation, 401 without a token, 409 for key conflict, 422 for a block, 429 with Retry-After on the sixth attempt in ten seconds or 503 when moderation fails. Only approved messages enter history.
+
+Groq uses a server-only `GROQ_API_KEY` in ignored `.env`. Without it the Docker app keeps scoring but AI is unavailable. When enabled, chat text is sent to the configured model for moderation. Never paste a key into chat or the client. As an alternative for local testing with Apple Intelligence available on macOS 27, compile the optional adapter and run the native JAR with the database running and the Compose app stopped. From the repository root, build the client and server as above, then run
+
+```sh
+swiftc -parse-as-library scripts/AppleModel.swift -o server/target/apple-model
+set -a; . ./.env; set +a
+APPLE_MODEL_EXECUTABLE="$PWD/server/target/apple-model" SPRING_WEB_RESOURCES_STATIC_LOCATIONS="file:$PWD/client/dist/" java -jar server/target/krikbuzz.jar
+```
 
 ### Prediction API
 
@@ -202,3 +214,4 @@ Submit `{"innings":1,"over":3,"bucket":"6-10"}` to `POST /api/matches/demo/predi
 | Phase 3 scoreboard | Codex wrote the React match view, original team crests and stadium, IndexedDB checkpoint, replay validation and browser tests. Used authoritative snapshots to avoid reimplementing scoring in React. | 14 Playwright checks passed. Inspected four Chrome widths and observed real local restart and boundary recovery. | Browser offline mode and one controlled socket interruption. No physical phone, public hosting or offline shell claim. |
 | Phase 4 predictions | Codex added V4 and serialized submissions with scoring. Corrected the race test to inspect the actual lock-owning connection. | Six scoring cases, ten prediction and four storage tests passed locally. | Real PostgreSQL and isolated fixtures. |
 | Phase 4 board | Codex separated the ranking query from the simulator, corrected an empty JDBC result handler and added replaceable React controls. | 58 Java tests and 15 Playwright checks passed, including cold starts and separate accounts. | Local database, automated test fans in a disposable environment. |
+| Phase 5 | Codex implemented the public history, client, server limits and model adapters. Clarified a false positive for Hinglish praise and handled provider safety refusals. | Seven chat/feed Java checks, browser recovery and a real local Apple model HTTP check. English and Hinglish praise returned 201, two abusive messages and an injection returned 422. | Automated tests substitute the model. Small manual sample, no hosted verification. |

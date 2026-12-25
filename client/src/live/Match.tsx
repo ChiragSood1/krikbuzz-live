@@ -1,3 +1,4 @@
+import { Chat } from "../chat/Chat"
 import { Crest } from './Crest'
 import { Feed, Recent } from './Deliveries'
 import { Players, rate } from './Players'
@@ -66,6 +67,9 @@ export function Match({ session, signIn }: { session: Session | null; signIn: ()
     <div className="columns">
       <Players key={gameId} snapshot={s} name={name} />
       <Feed balls={recent} name={name} />
+    </div>
+    <div className="features">
+      <Chat key={session?.user.id ?? "guest"} token={session?.token} signIn={signIn} live={status === "Live"} events={events} />
     </div>
   </div>
 }
