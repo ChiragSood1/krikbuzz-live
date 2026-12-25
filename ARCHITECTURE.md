@@ -147,3 +147,9 @@ The socket opens in **Catching up**. Only a matching score frame permits **Live*
 ### Rendering
 
 `Match` selects the current innings, orders the two simulated teams and restricts the visible feed to that innings. The scorecard can show the previous innings during a chase. `Recent` opens delivery details, including the attempt number for repeated illegal slots. The feed uses the last 96 confirmed deliveries at most, while both REST and WebSocket replay remain complete. The team crests and stadium are original SVGs. Inter and Barlow Condensed are bundled locally via Fontsource.
+
+## Phase 4 · Predictions
+
+Both submission and scoring acquire the same PostgreSQL stream row lock and then read a fresh snapshot. The optional gameId query parameter protects our UI against a late submission in a later game with the same innings and over. The required three-field body alone addresses the current target. JWT subject supplies the user. A composite primary key on stream, game, innings, over and fan handles duplicate submissions even if another entry path is added.
+
+A prediction references its stream, user and eventual resolving delivery. Its game number comes exclusively from nextPrediction. A game card does not exist before the first delivery, so an opener can be accepted before that card is inserted. A wide or no-ball counts as an attempt and immediately closes the over to new picks. A synchronous delivery listener settles within the simulation transaction, summing team runs including extras using the over index. A started partial over counts its actual runs. Later unstarted overs in the finished innings are void, without affecting chase picks. Only pending rows can change. A rollback removes the delivery and its scoring together. Retrying cannot increment a second total.

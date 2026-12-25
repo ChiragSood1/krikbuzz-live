@@ -55,7 +55,7 @@ The first number should be one greater than the saved sequence. Wides and no-bal
 1. Keep the page open. Use the Network tab to inspect the JSON response to **Check again**.
 2. Run `docker compose stop app`. Press **Check again** on that open page. It should show **API unavailable**. The status reflects the last request.
 3. Run `docker compose start --wait app`. Press **Retry**. Expect **API connected**.
-4. Run `docker compose exec db psql -U krikbuzz -d krikbuzz -c 'SELECT version, success FROM public.flyway_schema_history;'`. V1, V2 and V3 should each appear once.
+4. Run `docker compose exec db psql -U krikbuzz -d krikbuzz -c 'SELECT version, success FROM public.flyway_schema_history;'`. V1 through V4 should each appear once.
 
 ### Example environment
 
@@ -105,6 +105,8 @@ To test the production container instead, start Compose as above and run `npm ci
 With Node 22 and the packaged app running, run `node scripts/verify-feed.mjs` from the repo root. Set `BASE_URL` for another authorized origin. Allow about 130 seconds with no restarts or manual simulation. The probe opens 50 native sockets, starts after every handshake, checks the next 50 live sequences against REST and waits for a subsequent ball to expose late duplicates. It reports nearest-rank latency percentiles from server creation time to receipt in Node. The optional score protocol brackets server time before and after the run. Uncertainty estimates assume stable clocks between probes. This excludes browser rendering.
 
 ### Verification record
+
+[GitHub Actions](https://github.com/ChiragSood1/krikbuzz-live/actions/runs/51603550557) passed for Phase 3 at `8fd4185`.
 
 Phase 3 local scoreboard checks by Codex on Dec 24, 2026
 
@@ -192,3 +194,4 @@ Local checks by Codex on Dec 23, 2026, macOS arm64, Java 21, PostgreSQL 17.12, N
 | Phase 3 transport | Codex built native WebSocket replay and fan-out from committed PostgreSQL rows with a bounded queue and a single writer per connection. | 40 Java tests passed locally. Paused a test writer at 46, committed 53 and verified ordered delivery through 54. Tested separate matches, rollback, cleanup, duplicate suppression and overflow. | The blocked writer and queue limit use test doubles. Replay, transactions and native network clients also ran against real PostgreSQL and Spring Boot. |
 | Phase 3 load check | Codex wrote a Node 22 socket probe with REST reconciliation and clock bracketing. | 50 clients × 50 deliveries passed locally. | Same-machine Docker traffic, plain ball protocol, no public proxy or rendering time. |
 | Phase 3 scoreboard | Codex wrote the React match view, original team crests and stadium, IndexedDB checkpoint, replay validation and browser tests. Used authoritative snapshots to avoid reimplementing scoring in React. | 14 Playwright checks passed. Inspected four Chrome widths and observed real local restart and boundary recovery. | Browser offline mode and one controlled socket interruption. No physical phone, public hosting or offline shell claim. |
+| Phase 4 predictions | Codex added V4 and serialized submissions with scoring. Corrected the race test to inspect the actual lock-owning connection. | Six scoring cases, ten prediction and four storage tests passed locally. | Real PostgreSQL and isolated fixtures. |

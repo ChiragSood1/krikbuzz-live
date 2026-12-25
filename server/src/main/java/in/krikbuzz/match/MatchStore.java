@@ -5,7 +5,9 @@ import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.function.Function;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,8 +18,10 @@ import tools.jackson.databind.json.JsonMapper;
 public class MatchStore {
     private final JdbcClient db;
     private final JsonMapper json;
+    private final ApplicationEventPublisher events;
 
-    MatchStore(JdbcClient db, JsonMapper json) {
+    MatchStore(JdbcClient db, JsonMapper json, ApplicationEventPublisher events) {
+        this.events = events;
         this.db = db;
         this.json = json;
     }
@@ -48,11 +52,16 @@ public class MatchStore {
      * Lock first, then read the game in a fresh READ COMMITTED statement. A writer
      * waiting on another transaction must score against the card that just committed.
      */
-    @Transactional
-    public Delivery append(String id, Function<Scorecard, Outcome> select) {
+    @Transactional(propagation = Propagation.MANDATORY)
+    public MatchSnapshot lock(String id) {
         db.sql("SELECT seq FROM krikbuzz.match_streams WHERE id = ? FOR UPDATE")
                 .param(id).query(Long.class).optional().orElseThrow(MatchStore::notFound);
-        MatchSnapshot previous = snapshot(id);
+        return snapshot(id);
+    }
+
+    @Transactional
+    public Delivery append(String id, Function<Scorecard, Outcome> select) {
+        MatchSnapshot previous = lock(id);
         Scorecard game = CricketEngine.ready(previous.game());
         long seq = Math.incrementExact(previous.seq());
         var play = CricketEngine.play(game, select.apply(game));
@@ -74,6 +83,8 @@ public class MatchStore {
                 """).params(id, seq, ball.gameId(), ball.innings(), ball.over(), json.writeValueAsString(ball)).update();
         db.sql("UPDATE krikbuzz.match_streams SET seq = ?, game_id = ? WHERE id = ?")
                 .params(seq, ball.gameId(), id).update();
+        // Synchronous observers may add writes to this same transaction.
+        events.publishEvent(ball);
         return ball;
     }
 
