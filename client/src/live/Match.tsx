@@ -1,3 +1,4 @@
+import { useCommentary } from '../ai/useCommentary'
 import { Chat } from "../chat/Chat"
 import { Crest } from './Crest'
 import { Feed, Recent } from './Deliveries'
@@ -9,6 +10,7 @@ import { PredictionPanel } from '../prediction/PredictionPanel'
 
 export function Match({ session, signIn }: { session: Session | null; signIn: () => void }) {
   const { view, events, status, retry } = useMatch()
+  const commentary = useCommentary(events, status === 'Live')
   const light = <span aria-live="polite" data-connection={status}>{status}</span>
   if (!view) return <section className="loading">
     {light}
@@ -66,7 +68,7 @@ export function Match({ session, signIn }: { session: Session | null; signIn: ()
       target={s.nextPrediction} game={gameId} live={status === 'Live'} events={events} />
     <div className="columns">
       <Players key={gameId} snapshot={s} name={name} />
-      <Feed balls={recent} name={name} />
+      <Feed commentary={commentary} balls={recent} name={name} />
     </div>
     <div className="features">
       <Chat key={session?.user.id ?? "guest"} token={session?.token} signIn={signIn} live={status === "Live"} events={events} />

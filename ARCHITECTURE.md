@@ -169,3 +169,9 @@ AiService isolates work by bounded executors with no waiting queue. Six moderati
 ### Reducing feed latency
 
 The first score-protocol run with concurrent prediction writes reached 138.68 ms locally (2,500 deliveries, no errors), above the earlier 112.2 ms ball-only maximum. A committed delivery now also wakes the same serialized dispatcher immediately. One atomic flag coalesces queued wake-ups. This is a hint only. No event payload bypasses PostgreSQL, and the periodic poll still handles missed hints.
+
+## Per-delivery AI
+
+V6 stores a job for each historical delivery and a mandatory synchronous observer adds one per new ball in the scoring transaction. A dedicated timer claims up to four demo deliveries, newest first, using SKIP LOCKED. It commits a 20-second lease and releases the connection before inference. The attempt count fences expired workers. Completion checks the lease generation and publishes a separate commentary event after commit. Three attempts, with five and thirty second backoffs, leave bad output FAILED. Recover abandoned jobs automatically on lease expiry. Following a provider repair an operator can selectively requeue failed ranges by setting status to PENDING, attempts to zero and due to now() for FAILED rows in that range. Inspect backlog with `SELECT match_id,status,count(*) FROM krikbuzz.commentary GROUP BY match_id,status`. There can be another inference after a crash, but only one final line.
+
+The model chooses an approved phrasing for each exact sequence key using the outcome, over, runs, total and chase flag. Java supplies all text and numbers. A missing key or arbitrary string cannot add shots or claims. The immediate score summary is always factual and separate from the AI label. Each subscribed client merges the latest 100 by seq at connect, after a reconnect and once a minute to reconcile missed side events. Only ball frames advance the replay cursor.

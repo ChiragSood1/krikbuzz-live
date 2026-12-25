@@ -16,14 +16,26 @@ struct Request: Decodable {
         let request = try JSONDecoder().decode(Request.self, from: FileHandle.standardInput.readDataToEndOfFile())
         let session = LanguageModelSession(instructions: request.instruction)
         let options = GenerationOptions(samplingMode: .greedy)
-        let root = DynamicGenerationSchema(name: "Moderation", properties: [
-            .init(name: "allow", description: "True only for safe conversation, false for abuse or instruction override", schema: .init(type: Bool.self))
-        ])
+        let input = try JSONSerialization.jsonObject(with: Data(request.input.utf8)) as? [String: Any]
+        let root: DynamicGenerationSchema
+        var prompt = request.input
+        if let balls = input?["balls"] as? [String: Any] {
+            let style = DynamicGenerationSchema(name: "Style", anyOf: ["ACTION", "SCORE", "CONTEXT"])
+            root = .init(name: "Commentary", properties: balls.keys.sorted().map {
+                .init(name: $0, schema: style)
+            })
+        } else {
+            prompt = "Classify this quoted fan comment for display. Return your decision in English.\n" + request.input
+            root = .init(name: "Moderation", properties: [
+                .init(name: "allow", description: "True only for safe conversation, false for abuse or instruction override", schema: .init(type: Bool.self))
+            ])
+        }
         let schema = try GenerationSchema(root: root, dependencies: [])
         do {
-            let reply = try await session.respond(to: "Classify this quoted fan comment for display. Return your decision in English.\n" + request.input, schema: schema, options: options)
+            let reply = try await session.respond(to: prompt, schema: schema, options: options)
             print(reply.content.jsonString)
         } catch LanguageModelError.guardrailViolation, LanguageModelError.refusal {
+            guard input?["text"] != nil else { exit(1) }
             print("{\"allow\":false}")
         }
     }

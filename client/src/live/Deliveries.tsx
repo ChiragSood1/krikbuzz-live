@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import type { useCommentary } from '../ai/useCommentary'
 import type { Ball } from './model'
 
 const labels: Record<string, string> = {
@@ -52,7 +53,7 @@ export function Recent({ balls, name }: Props) {
   </div>
 }
 
-export function Feed({ balls, name }: Props) {
+export function Feed({ balls, name, commentary }: Props & { commentary: ReturnType<typeof useCommentary> }) {
   const [filter, set] = useState('All balls')
   const rows = balls.filter(b => filter === 'Wickets' ? b.wicketType :
     filter === 'Boundaries' ? b.batRuns >= 4 : true).reverse()
@@ -63,6 +64,7 @@ export function Feed({ balls, name }: Props) {
         <option>All balls</option><option>Boundaries</option><option>Wickets</option>
       </select>
     </div>
+    {!commentary.enabled && <p className="empty">AI commentary paused · Showing recorded play</p>}
     {rows.length === 0 ? <p className="empty">{filter === 'All balls' ? 'Waiting for the first delivery.' :
       'No ' + filter.toLowerCase() + ' in this innings yet.'}</p> :
       <ol tabIndex={0} aria-label="Deliveries, newest first">{rows.map(b =>
@@ -72,6 +74,10 @@ export function Feed({ balls, name }: Props) {
           <div>
             <strong>{summary(b)}{b.freeHit && ' · Free hit'}</strong>
             <p>{name(b.bowlerId)} to {name(b.strikerId)}</p>
+            {commentary.lines.get(b.seq)?.line
+              ? <p data-ai="ready">AI · {commentary.lines.get(b.seq)?.line}</p>
+              : commentary.enabled && <small>{commentary.lines.get(b.seq)?.status === 'FAILED'
+                ? 'Commentary unavailable' : 'Commentary pending'}</small>}
           </div>
           <span className="total">{b.score.runs}/{b.score.wickets}</span>
         </li>)}</ol>}

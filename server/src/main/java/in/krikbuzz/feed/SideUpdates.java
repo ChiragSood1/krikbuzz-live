@@ -24,6 +24,11 @@ class SideUpdates {
     }
 
     @TransactionalEventListener
+    void commentary(in.krikbuzz.ai.CommentaryStore.Line line) {
+        hub.publishSideEvent(line.matchId(), "commentary", line);
+    }
+
+    @TransactionalEventListener
     void chat(in.krikbuzz.chat.ChatStore.Message message) {
         hub.publishSideEvent(message.matchId(), "chat", message);
     }
