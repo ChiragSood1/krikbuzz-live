@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Match } from './live/Match'
+import type { Mode, Session } from './auth/session'
 import { Account } from './auth/Account'
 
 type Status = 'checking' | 'connected' | 'unavailable'
@@ -20,6 +21,8 @@ async function checkHealth(signal: AbortSignal): Promise<boolean> {
 }
 
 export function App() {
+  const [session, setSession] = useState<Session | null>(null)
+  const [mode, setMode] = useState<Mode | null>(null)
   const [status, setStatus] = useState<Status>('checking')
 
   useEffect(() => {
@@ -50,9 +53,9 @@ export function App() {
           </svg>
           Krikbuzz&nbsp;<span>Live</span>
         </h1>
-        <Account />
+        <Account session={session} setSession={setSession} mode={mode} setMode={setMode} />
       </div></header>
-      <main className="wrap"><Match /></main>
+      <main className="wrap"><Match session={session} signIn={() => setMode('login')} /></main>
       <footer className="wrap">
         <section aria-label="Connection check">
           <div role="status" data-state={status}>{labels[status]}</div>

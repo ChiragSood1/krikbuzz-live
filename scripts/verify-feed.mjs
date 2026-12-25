@@ -43,7 +43,11 @@ async function clock() {
 
 const before = await clock()
 const { seq } = await read()
-const fans = Array.from({ length: clients }, () => ({ ws: socket(seq), rows: [], closed: false }))
+const score = process.env.SCORE_PROTOCOL === '1'
+const sideEvents = {}
+const fans = Array.from({ length: clients }, () => ({
+  ws: socket(seq, score ? 'krikbuzz.score.v1' : undefined), rows: [], closed: false,
+}))
 try {
   await Promise.all(fans.map(fan => new Promise((resolve, reject) => {
     const timeout = setTimeout(() => reject(Error('Handshake timed out')), 10000)
@@ -53,7 +57,10 @@ try {
     fan.ws.onmessage = ({ data }) => {
       const at = now()
       const event = JSON.parse(data)
-      if (event.type === 'ball') {
+      if (event.type !== 'ball') {
+        assert.ok(score && !('seq' in event))
+        sideEvents[event.type] = (sideEvents[event.type] ?? 0) + 1
+      } else {
         assert.equal(event.matchId, 'demo')
         assert.ok(Number.isSafeInteger(event.seq))
         fan.rows.push({ seq: event.seq, at, createdAt: event.createdAt, bytes: Buffer.byteLength(data) })
@@ -99,7 +106,7 @@ try {
   const percentile = p => times[Math.ceil(times.length * p) - 1]
   const closed = fans.filter(f => f.closed).length
   const report = {
-    origin: url.origin, clients, count, start: start + 1, end, received: times.length,
+    origin: url.origin, score, sideEvents, clients, count, start: start + 1, end, received: times.length,
     missing, duplicates, outOfOrder, closed, before, after, offset, uncertainty,
     p50: percentile(.5), p95: percentile(.95), p99: percentile(.99), worst,
     atLeast1000ms: times.filter(t => t >= 1000).length, maxReceiptGapMs: Math.max(...gaps),

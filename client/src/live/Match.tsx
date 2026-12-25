@@ -3,8 +3,11 @@ import { Feed, Recent } from './Deliveries'
 import { Players, rate } from './Players'
 import { useMatch } from './useMatch'
 
-export function Match() {
-  const { view, status, retry } = useMatch()
+import type { Session } from '../auth/session'
+import { PredictionPanel } from '../prediction/PredictionPanel'
+
+export function Match({ session, signIn }: { session: Session | null; signIn: () => void }) {
+  const { view, events, status, retry } = useMatch()
   const light = <span aria-live="polite" data-connection={status}>{status}</span>
   if (!view) return <section className="loading">
     {light}
@@ -58,6 +61,8 @@ export function Match() {
       </div>
       <Recent balls={recent} name={name} />
     </section>
+    <PredictionPanel key={session?.user.id ?? 'guest'} session={session} signIn={signIn}
+      target={s.nextPrediction} game={gameId} live={status === 'Live'} events={events} />
     <div className="columns">
       <Players key={gameId} snapshot={s} name={name} />
       <Feed balls={recent} name={name} />

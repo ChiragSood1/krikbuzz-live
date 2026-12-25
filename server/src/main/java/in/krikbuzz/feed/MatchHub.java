@@ -124,6 +124,8 @@ final class MatchHub extends TextWebSocketHandler implements SubProtocolCapable 
         room.members.forEach(fan -> fan.offer(event));
     }
 
+    boolean watching(String match) { return rooms.containsKey(match); }
+
     int connections() {
         return fans.size();
     }

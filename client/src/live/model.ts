@@ -17,7 +17,9 @@ type Innings = {
   extras: { wides: number; noBalls: number; byes: number; legByes: number }
 }
 type Result = { by: 'TIE' | 'RUNS' | 'WICKETS'; winner: string | null; margin: number }
+export type Target = { gameId: number; innings: number; over: number }
 export type Snapshot = {
+  nextPrediction: Target | null
   id: string; seq: number; innings: number; score: Score
   strikerId: string | null; nonStrikerId: string | null; bowlerId: string | null
   game: { gameId: number; oversPerInnings: number; first: Team; second: Team

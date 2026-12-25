@@ -24,6 +24,7 @@ async function initial(signal: AbortSignal): Promise<View> {
 }
 
 export function useMatch() {
+  const [events] = useState(() => new EventTarget())
   const [view, render] = useState<View>()
   const [status, setStatus] = useState<Status>('Connecting')
   const [attempt, refresh] = useState(0)
@@ -120,6 +121,9 @@ export function useMatch() {
               setStatus('Live')
               watchdog()
             }
+            else if (typeof frame.type === 'string') {
+              events.dispatchEvent(new CustomEvent(frame.type, { detail: frame.data }))
+            }
           } catch { retry() }
         }
       } catch { retry() }
@@ -145,5 +149,5 @@ export function useMatch() {
     }
   }, [attempt])
 
-  return { view, status, retry: () => refresh(n => n + 1) }
+  return { view, events, status, retry: () => refresh(n => n + 1) }
 }

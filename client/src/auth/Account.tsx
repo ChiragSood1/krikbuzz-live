@@ -3,9 +3,13 @@ import type { FormEvent } from 'react'
 import { authenticate, type Mode, type Session } from './session'
 import './account.css'
 
-export function Account() {
-  const [session, setSession] = useState<Session | null>(null)
-  const [mode, setMode] = useState<Mode | null>(null)
+type Props = {
+  session: Session | null; mode: Mode | null
+  setSession: (session: Session | null) => void
+  setMode: (mode: Mode | null) => void
+}
+
+export function Account({ session, setSession, mode, setMode }: Props) {
   const [expired, setExpired] = useState(false)
   const action = useRef<HTMLButtonElement>(null)
   const focusAfterChange = useRef(false)

@@ -44,6 +44,40 @@ class PredictionTest {
     @Autowired MatchStore store;
     @Autowired TransactionTemplate tx;
     @Autowired JsonMapper json;
+    @Autowired Leaderboard board;
+
+    @Test
+    void standingsHaveStableTiesDistributionMovementAndPrivateHistory() {
+        var empty = board.read(id, null);
+        assertThat(empty.rankings()).isEmpty();
+        assertThat(empty.community()).allMatch(v -> v.count() == 0 && v.percentage() == 0);
+        var second = user("Second");
+        predictions.submit(id, fan, 1L, 1, 1, "11+");
+        predictions.submit(id, second, 1L, 1, 1, "0-5");
+        var open = board.read(id, fan);
+        assertThat(open.personal().rank()).isOne();
+        assertThat(open.personal().accuracy()).isNull();
+        assertThat(open.community()).extracting(Leaderboard.Vote::percentage).containsExactly(50.0, 0.0, 50.0);
+        dots(6);
+        var scored = board.read(id, second);
+        assertThat(scored.personal().rank()).isOne();
+        assertThat(scored.personal().movement()).isOne();
+        assertThat(scored.personal().accuracy()).isEqualTo(100.0);
+        assertThat(scored.history()).hasSize(1);
+        assertThat(board.read(id, null).history()).isEmpty();
+        predictions.submit(id, second, 1L, 1, 2, "0-5");
+        dots(6);
+        predictions.submit(id, second, 1L, 1, 3, "6-10");
+        dots(6);
+        var row = board.read(id, second).personal();
+        assertThat(row.bestStreak()).isEqualTo(2);
+        assertThat(row.streak()).isZero();
+        assertThat(row.points()).isEqualTo(23);
+        assertThat(row.accuracy()).isEqualTo(66.7);
+        dots(43);
+        assertThat(board.read(id, second).rankings()).isEmpty();
+        assertThat(board.read(id, second).history()).hasSize(3);
+    }
     UUID fan;
 
     @BeforeEach
