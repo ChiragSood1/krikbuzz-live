@@ -10,6 +10,9 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
 import in.krikbuzz.match.MatchStore;
+import in.krikbuzz.match.Delivery;
+import java.util.concurrent.atomic.AtomicBoolean;
+import org.springframework.transaction.event.TransactionalEventListener;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
@@ -43,6 +46,19 @@ final class MatchHub extends TextWebSocketHandler implements SubProtocolCapable 
     @PostConstruct
     void start() {
         dispatcher.scheduleWithFixedDelay(this::poll, 0, 90, TimeUnit.MILLISECONDS);
+    }
+
+    private final AtomicBoolean scheduled = new AtomicBoolean();
+
+    // Hint only. A lost wake-up cannot lose a delivery because the periodic poll remains.
+    @TransactionalEventListener
+    void wake(Delivery ball) {
+        if (watching(ball.matchId()) && scheduled.compareAndSet(false, true)) {
+            dispatcher.execute(() -> {
+                scheduled.set(false);
+                poll();
+            });
+        }
     }
 
     @PreDestroy
