@@ -2,7 +2,7 @@
 
 India AI Open 2026 · Full Stack Developer · Build
 
-**Phase 5** opens directly into a [live simulated match](http://127.0.0.1:8080/). Watch as a guest, inspect player figures and explore the latest deliveries. The scoreboard recovers from disconnects over native WebSockets. Predict the next over and follow the game leaderboard. Read fan chat or sign in to post with moderation enabled. [Architecture and restart behavior](ARCHITECTURE.md)
+**Phase 6** opens directly into a [live simulated match](http://127.0.0.1:8080/). Watch as a guest, inspect player figures and explore the latest deliveries. The scoreboard recovers from disconnects over native WebSockets. Predict the next over and follow the game leaderboard. Read fan chat or sign in to post with moderation enabled. [Configure AI](#chat-and-model-setup) for commentary and Ask the Match. [Architecture and restart behavior](ARCHITECTURE.md)
 
 ## Run the production build locally
 
@@ -55,7 +55,7 @@ The first number should be one greater than the saved sequence. Wides and no-bal
 1. Keep the page open. Use the Network tab to inspect the JSON response to **Check again**.
 2. Run `docker compose stop app`. Press **Check again** on that open page. It should show **API unavailable**. The status reflects the last request.
 3. Run `docker compose start --wait app`. Press **Retry**. Expect **API connected**.
-4. Run `docker compose exec db psql -U krikbuzz -d krikbuzz -c 'SELECT version, success FROM public.flyway_schema_history;'`. V1 through V4 should each appear once.
+4. Run `docker compose exec db psql -U krikbuzz -d krikbuzz -c 'SELECT version, success FROM public.flyway_schema_history;'`. V1 through V6 should each appear once.
 
 ### Example environment
 
@@ -160,7 +160,7 @@ Local checks by Codex on Dec 23, 2026, macOS arm64, Java 21, PostgreSQL 17.12, N
 | M3 | `/ws?matchId=<id>&since=<seq>` | [WebSocket hub](server/src/main/java/in/krikbuzz/feed) | [Replay and isolation](server/src/test/java/in/krikbuzz/feed), [browser](client/tests/live.spec.ts) and [50 sockets](scripts/verify-feed.mjs) passed | Pending | Verify delivery and reconnect on the deployed host |
 | M4 | `POST /api/matches/:id/predictions`, `GET /api/matches/:id/leaderboard` | [Predictions](server/src/main/java/in/krikbuzz/prediction) and [React](client/src/prediction) | [Race and scoring](server/src/test/java/in/krikbuzz/prediction) and [two fans](client/tests/prediction.spec.ts) passed | Pending | Verify on deployed host |
 | M5 | `POST /api/matches/:id/chat` | [Chat](server/src/main/java/in/krikbuzz/chat) | [HTTP and WebSocket](server/src/test/java/in/krikbuzz/chat) and [browser](client/tests/chat.spec.ts) | Pending | Check hosted moderation |
-| M6 | Per-ball commentary and `POST /api/matches/:id/ask` | — | — | Pending | Asynchronous commentary, grounded answers and refusals |
+| M6 | Per-ball commentary and `POST /api/matches/:id/ask` | [Commentary](server/src/main/java/in/krikbuzz/ai) and [Ask](server/src/main/java/in/krikbuzz/ask) | [Queue](server/src/test/java/in/krikbuzz/ai) and [answers](server/src/test/java/in/krikbuzz/ask), local on-device inference | Pending | Hosted throughput and live guardrails |
 | M7 | Responsive and accessible UI | [Live view](client/src/live) and [account dialog](client/src/auth/Account.tsx) | Retry, keyboard, timeout, widths passed | Pending | Remaining features and assistive technology checks |
 | G1 | Redis fan-out across two instances | — | — | Pending | Optional scaling |
 | G2 | Innings summary and three highlights | — | — | Pending | Optional AI summary |
@@ -177,6 +177,12 @@ Local checks by Codex on Dec 23, 2026, macOS arm64, Java 21, PostgreSQL 17.12, N
 - Open a native WebSocket at `ws://127.0.0.1:8080/ws?matchId=demo&since=45` to receive all available balls after 45, followed by live deliveries. Choose an existing cursor. A normal HTTP GET without Upgrade receives 400. A future cursor closes with 1008. The optional `krikbuzz.score.v1` subprotocol also returns `{"type":"score","snapshot":{...},"serverTime":"..."}` after replay and each live batch.
 - Predictions take `{innings,over,bucket}` with strings `0-5`, `6-10` or `11+`. Chat takes `{text}`. Ask takes `{question}` and returns `{"answer":"..."}`.
 
+### Ask the match
+
+Public `POST /api/matches/demo/ask` accepts `{"question":"Which over was the most expensive?"}` (one line up to 240 characters). HTTP 200 includes answer, gameId, asOfSeq and evidence. Open **Inspect deliveries** to check the actual attempts, extras and totals. A refusal or missing statistic returns an explanation. Expect 400 for invalid input, 404 for an unknown match and 503 for failed inference. Question text is sent to the selected model. Do not include private information.
+
+Ask about the top scorer, individual runs or sixes by player name, most wickets, best economy, boundaries, recent one to five overs or the most expensive over across this game. Started partial overs count, including extras. Score, wickets lost, partnership and chase questions concern the current innings. Ask who won the previous match for the archived result. The assistant supports a limited English vocabulary. Use a single question and one unambiguous name.
+
 ### Commentary and quota
 
 `GET /api/matches/demo/commentary` returns enabled state and the newest 100 jobs. Use `?since=<seq>` to page older ranges in ascending order. The score protocol sends `commentary` with data containing matchId, seq, status and line. The UI labels only persisted model-selected phrasing as AI. Disabled or exhausted budgets leave work pending. The operator recovery procedure is in ARCHITECTURE.md.
@@ -187,12 +193,16 @@ A ball every 2.5 s is 34,560 per day. Groq's [published free limits](https://con
 
 Public `GET /api/matches/demo/chat` returns the latest 50 messages in ascending order. Add `?since=<messageId>` to page forward by 100. Authenticated `POST` to the same path takes `{"text":"What a brilliant shot!"}` (one line, 1–280 characters). Reuse the optional UUID `Idempotency-Key` header on uncertain retries. Expect 201, 400 for validation, 401 without a token, 409 for key conflict, 422 for a block, 429 with Retry-After on the sixth attempt in ten seconds or 503 when moderation fails. Only approved messages enter history.
 
-Groq uses a server-only `GROQ_API_KEY` in ignored `.env`. Without it the Docker app keeps scoring but AI is unavailable. When enabled, chat text is sent to the configured model for moderation. Never paste a key into chat or the client. As an alternative for local testing with Apple Intelligence available on macOS 27, compile the optional adapter and run the native JAR with the database running and the Compose app stopped. From the repository root, build the client and server as above, then run
+Groq uses a server-only `GROQ_API_KEY` in ignored `.env`. Without it the Docker app keeps scoring but AI is unavailable. When enabled, chat text is sent to the configured model for moderation. Never paste a key into chat or the client. As an alternative for local testing with Apple Intelligence available on macOS 27, compile the optional adapter and run the native JAR with the database running and the Compose app stopped. From the repository root, build the client and server, then run
 
 ```sh
+docker compose stop app
+docker compose up -d --wait db
+(cd client && npm ci && npm run build)
+(cd server && ./mvnw -DskipTests package)
 swiftc -parse-as-library scripts/AppleModel.swift -o server/target/apple-model
 set -a; . ./.env; set +a
-APPLE_MODEL_EXECUTABLE="$PWD/server/target/apple-model" SPRING_WEB_RESOURCES_STATIC_LOCATIONS="file:$PWD/client/dist/" java -jar server/target/krikbuzz.jar
+SERVER_ADDRESS=127.0.0.1 APPLE_MODEL_EXECUTABLE="$PWD/server/target/apple-model" SPRING_WEB_RESOURCES_STATIC_LOCATIONS="file:$PWD/client/dist/" java -jar server/target/krikbuzz.jar
 ```
 
 ### Prediction API
@@ -223,3 +233,4 @@ Submit `{"innings":1,"over":3,"bucket":"6-10"}` to `POST /api/matches/demo/predi
 | Phase 5 | Codex implemented the public history, client, server limits and model adapters. Clarified a false positive for Hinglish praise and handled provider safety refusals. | Seven chat/feed Java checks, browser recovery and a real local Apple model HTTP check. English and Hinglish praise returned 201, two abusive messages and an injection returned 422. | Automated tests substitute the model. Small manual sample, no hosted verification. |
 | Feed latency | Codex added a coalesced after-commit wake-up for the shared poller after measuring prediction traffic. | Local 50 × 50 before the change, 0 missing, duplicate or unordered, p50/95/99 of 72.55/105.59/138.02 ms and 138.68 ms maximum. | More events than the Phase 3 baseline. Local measurements only. |
 | Phase 6 commentary | Codex implemented a leased work queue and allowed the model to choose phrasing with trusted fact slots. | Eight Java queue and storage tests passed. The local Apple model produced five successive lines matching WebSocket and REST, sequences 352–356. | Local only. No cloud key or production quota verified. |
+| Phase 6 questions | Codex implemented allowlisted operations and evidence. Narrowed candidate groups after the on-device model misclassified leader questions. | 70 backend tests passed including ties, a pinned rollover and invalid output. Tested the narrow layout with a simulated outage, then 15 supported examples with real local inference. | Finite English vocabulary. Hosted inference, cost controls for public questions and public deployment remain unverified. |

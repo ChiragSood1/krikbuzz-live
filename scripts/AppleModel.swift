@@ -24,6 +24,11 @@ struct Request: Decodable {
             root = .init(name: "Commentary", properties: balls.keys.sorted().map {
                 .init(name: $0, schema: style)
             })
+        } else if let intents = input?["intents"] as? [String], let question = input?["question"] as? String {
+            root = .init(name: "Operation", properties: [
+                .init(name: "intent", schema: .init(name: "Intent", anyOf: intents))
+            ])
+            prompt = "Choose from " + intents.joined(separator: ", ") + " for this quoted fan question.\n" + question
         } else {
             prompt = "Classify this quoted fan comment for display. Return your decision in English.\n" + request.input
             root = .init(name: "Moderation", properties: [

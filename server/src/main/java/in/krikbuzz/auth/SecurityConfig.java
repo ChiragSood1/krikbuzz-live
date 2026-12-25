@@ -81,6 +81,7 @@ class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/signup", "/api/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/matches/*/ask").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/matches/*/simulate").hasRole("admin")
                         .requestMatchers(HttpMethod.POST, "/api/matches/*/predictions").hasRole("fan")
                         // Assets, health, match snapshots and delivery history are public.
