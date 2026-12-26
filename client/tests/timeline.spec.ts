@@ -12,3 +12,11 @@ test('no-ball on ball six stays in the over and crossing milestones share one mo
   expect(moments(rows)[0]?.labels).toEqual(['First wicket','Innings complete','Winning ball','Most expensive completed over · 25'])
   expect(moments(rows).at(-1)?.labels).toEqual(['First boundary'])
 })
+
+import { adapt } from '../src/live/voices'
+test('a four-run wide is not called a boundary in a style template',()=>{
+  const b={battingTeam:'PUN',batRuns:0,runs:4,outcome:{kind:'WIDE'},score:{runs:11,wickets:0,overs:'0.4',target:null}} as Ball
+  expect(adapt(b,'4 wides','Professional')).toBe('4 wides')
+  expect(adapt(b,'4 wides','Hinglish')).toEqual('4 run mile PUN 11/0')
+  expect(adapt(b,'4 wides','Gen Z')).toContain('WIDE')
+})

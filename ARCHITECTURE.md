@@ -223,3 +223,5 @@ Reconciled seven badges from persisted game results on profile sync. Unlock time
 Derived interactive innings moments from sealed delivery history. Tested a sixth-ball extra, milestone and wicket before over completion.
 
 Added team selection under the game lock. Shared leaderboard snapshots aggregate supporter accuracy across all their game picks. Verified first choice, private selection, rollover and 14 prediction tests.
+
+Preserved shared professional AI lines. Offered four labelled fact templates and a local preference while optional hosted style generation remains disabled for capacity. Tested wide versus boundary wording.

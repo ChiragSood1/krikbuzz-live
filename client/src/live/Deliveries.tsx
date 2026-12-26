@@ -1,3 +1,4 @@
+import { adapt, preferredVoice, voices } from './voices'
 import { Totals, type Counts } from './Reactions'
 import { useState } from 'react'
 import type { useCommentary } from '../ai/useCommentary'
@@ -55,6 +56,7 @@ export function Recent({ balls, name }: Props) {
 }
 
 export function Feed({ balls, name, commentary, counts }: Props & { counts: Counts; commentary: ReturnType<typeof useCommentary> }) {
+  const [voice, switchVoice] = useState(preferredVoice)
   const [filter, set] = useState('All balls')
   const rows = balls.filter(b => filter === 'Wickets' ? b.wicketType :
     filter === 'Boundaries' ? b.batRuns >= 4 : true).reverse()
@@ -65,6 +67,12 @@ export function Feed({ balls, name, commentary, counts }: Props & { counts: Coun
         <option>All balls</option><option>Boundaries</option><option>Wickets</option>
       </select>
     </div>
+    {commentary.enabled && <div className="empty">Commentary <select aria-label="Commentary style" value={voice} onChange={e=>{
+      switchVoice(e.target.value)
+      try { localStorage.setItem('commentaryVoice',e.target.value) } catch { /* In-memory preference */ }
+    }}>{voices.map(v=><option key={v}>{v}</option>)}</select>
+      {voice!=='Professional' && <p>Style templates use recorded facts. Extra AI generation is off.</p>}
+    </div>}
     {!commentary.enabled && <p className="empty">AI commentary paused · Showing recorded play</p>}
     {rows.length === 0 ? <p className="empty">{filter === 'All balls' ? 'Waiting for the first delivery.' :
       'No ' + filter.toLowerCase() + ' in this innings yet.'}</p> :
@@ -77,7 +85,7 @@ export function Feed({ balls, name, commentary, counts }: Props & { counts: Coun
             <p>{name(b.bowlerId)} to {name(b.strikerId)}</p>
             <Totals values={counts[b.seq]}/>
             {commentary.lines.get(b.seq)?.line
-              ? <p data-ai="ready">AI · {commentary.lines.get(b.seq)?.line}</p>
+              ? <p data-ai="ready">{voice==='Professional'?'AI':voice+' template'} · {adapt(b,commentary.lines.get(b.seq)!.line!,voice)}</p>
               : commentary.enabled && <small>{commentary.lines.get(b.seq)?.status === 'FAILED'
                 ? 'Commentary unavailable' : 'Commentary pending'}</small>}
           </div>
