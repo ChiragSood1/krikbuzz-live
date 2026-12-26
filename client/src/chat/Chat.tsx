@@ -22,7 +22,7 @@ export function Chat({ live, events, token, signIn }: FanProps) {
       <input aria-label="Chat message" placeholder="Message the fans" value={draft} maxLength={280}
         disabled={busy || !live} onChange={e => write(e.target.value)} />
       <button disabled={busy || !live || !draft.trim()}>Send</button>
-    </form> : <button onClick={signIn}>Sign in to chat</button>}
+    </form> : <button disabled={!live} onClick={signIn}>Sign in to chat</button>}
     <p aria-live="polite">{notice}</p>
   </section>
 }

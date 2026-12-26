@@ -9,6 +9,8 @@ const runs = (balls:Ball[]) => balls.reduce((sum,b) => sum+b.runs,0)
 const wickets = (balls:Ball[]) => balls.filter(b => b.wicketType)
 const boundaries = (balls:Ball[]) => balls.filter(b => b.batRuns >= 4)
 
+const count = (n:number, unit:string, plural = unit+'s') => n+' '+(n===1 ? unit : plural)
+
 function group(balls:Ball[], key:(ball:Ball)=>string) {
   const groups = new Map<string,Ball[]>()
   for (const b of balls) {
@@ -60,8 +62,8 @@ export function Away({balls,name,seq,live}:Props & {seq:number;live:boolean}) {
     {group(missed,b=>'Game '+b.gameId+' · Innings '+b.innings).map(([label,items])=>{
       const biggest = items.reduce((a,b) => (b.wicketType ? 10 : b.runs) > (a.wicketType ? 10 : a.runs) ? b : a)
       return <div key={label}><p>{label} · #{items[0]!.seq}–{items.at(-1)!.seq}</p>
-        <b>{runs(items)} runs · {wickets(items).length} wickets</b>
-        <p>{boundaries(items).length} boundaries · {items.length} deliveries</p>
+        <b>{count(runs(items),'run')} · {count(wickets(items).length,'wicket')}</b>
+        <p>{count(boundaries(items).length,'boundary','boundaries')} · {count(items.length,'delivery','deliveries')}</p>
         Key moment<Evidence b={biggest} name={name}/>
         <details><summary>All missed deliveries</summary>
           {items.map(b=><Evidence key={b.seq} b={b} name={name}/>)}</details>
@@ -79,7 +81,7 @@ export function Insights({balls,name}:Props) {
   const change = runs(last)-runs(prior)
   return <section className="feature trends" aria-label="Match momentum">
     <h2>Match momentum</h2>
-    <p>Last {last.length} attempts · <b>{runs(last)} runs</b>
+    <p>Last {count(last.length,'attempt')} · <b>{count(runs(last),'run')}</b>
       {prior.length===6 && <> · {change>0?'+':''}{change} vs previous six</>}</p>
     <h3>Runs per over</h3>
     {overs.map(([over,rows])=><details key={rows[0]!.seq}>

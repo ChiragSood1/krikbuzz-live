@@ -63,7 +63,7 @@ export function PredictionPanel(props: Props) {
         <p>{votes ? votes + (votes === 1 ? ' fan voted' : ' fans voted') : 'No votes yet'} · {selected
           ? 'Submitted ' + selected.bucket : '10 exact · 3 adjacent · 0 opposite'}</p>
       </>}
-      {!session && <button onClick={signIn}>Sign in to predict</button>}
+      {!session && <button disabled={!live} onClick={signIn}>Sign in to predict</button>}
       <div aria-live="polite">{busy ? 'Saving…' : notice}</div>
       {history.filter(p => p.status === 'PENDING' && key(p) !== key(target)).map(p =>
         <p key={key(p)}>Locked · I{p.innings} O{p.over} · {p.bucket} runs</p>)}
@@ -72,7 +72,7 @@ export function PredictionPanel(props: Props) {
     <section className="feature" id="ranks" aria-label="Leaderboard">
       <h2>Leaderboard · Game {props.game}</h2>
       {board?.personal && <PersonalStats row={board.personal} />}
-      {board ? <Leaderboard rows={board.rankings} /> : <p>{error || 'Loading standings…'}</p>}
+      {board ? <Leaderboard rows={board.rankings} /> : <p>{live ? error || 'Loading standings…' : 'Reconnect for standings'}</p>}
       {board && board.participants > 50 && <p>Top 50 of {board.participants} fans</p>}
       {session && <details><summary>My recent predictions</summary>
         {!history.length && <p>No picks yet.</p>}
