@@ -30,13 +30,13 @@ class Commentary {
     private final int budget;
 
     Commentary(CommentaryStore store, MatchStore matches, AiService ai,
-               @Value("${GROQ_API_KEY:}") String key, @Value("${APPLE_MODEL_EXECUTABLE:}") String path,
+               HostedSettings hosted, @Value("${APPLE_MODEL_EXECUTABLE:}") String path,
                @Value("${COMMENTARY_REQUESTS_PER_DAY:50}") int budget) {
         this.store = store;
         this.matches = matches;
         this.ai = ai;
         local = !path.isBlank();
-        this.budget = local ? Integer.MAX_VALUE : key.isBlank() ? 0 : budget;
+        this.budget = local ? Integer.MAX_VALUE : !hosted.enabled() ? 0 : budget;
     }
 
     record History(boolean enabled, List<CommentaryStore.Line> lines) {}

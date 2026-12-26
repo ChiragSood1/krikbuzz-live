@@ -27,14 +27,14 @@ class Digest {
     private final int limit;
 
     Digest(JdbcClient db, AiService ai, JsonMapper json, MatchStore matches, TransactionTemplate tx,
-           @Value("${APPLE_MODEL_EXECUTABLE:}") String apple, @Value("${GROQ_API_KEY:}") String key,
+           @Value("${APPLE_MODEL_EXECUTABLE:}") String apple, HostedSettings hosted,
            @Value("${SUMMARY_REQUESTS_PER_DAY:10}") int cap) {
         this.db=db;
         this.ai=ai;
         this.json=json;
         this.matches=matches;
         this.tx=tx;
-        limit=!apple.isBlank() ? Integer.MAX_VALUE : key.isBlank() ? 0 : cap;
+        limit=!apple.isBlank() ? Integer.MAX_VALUE : !hosted.enabled() ? 0 : cap;
     }
 
     @EventListener

@@ -1,0 +1,11 @@
+{$SITE_DOMAIN} {
+    header {
+        Referrer-Policy same-origin
+        X-Content-Type-Options nosniff
+        Content-Security-Policy "default-src 'self'; connect-src 'self' wss://{$SITE_DOMAIN}; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+    }
+    request_body {
+        max_size 16KB
+    }
+    reverse_proxy app:8080
+}

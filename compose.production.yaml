@@ -1,0 +1,25 @@
+services:
+  db:
+    restart: unless-stopped
+    ports: !reset []
+  app:
+    restart: unless-stopped
+    ports: !reset []
+    environment:
+      SESSION_SECURE: "true"
+      SERVER_FORWARD_HEADERS_STRATEGY: framework
+      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=50"
+  edge:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:?Set a DNS hostname}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - tls-data:/data
+    depends_on:
+      app:
+        condition: service_healthy
+volumes:
+  tls-data:

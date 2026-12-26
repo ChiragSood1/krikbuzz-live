@@ -15,7 +15,10 @@ public class AiService {
     private final LanguageModel provider;
     private final EnumMap<Work, ThreadPoolExecutor> workers = new EnumMap<>(Work.class);
 
-    public AiService(LanguageModel provider) {
+    private final InteractiveBudget budget;
+
+    public AiService(LanguageModel provider, InteractiveBudget budget) {
+        this.budget = budget;
         this.provider = provider;
         for (Work job : Work.values()) {
             workers.put(job, new ThreadPoolExecutor(0, job == Work.COMMENTARY ? 1 : 6,
@@ -27,7 +30,12 @@ public class AiService {
     public JsonNode request(Work job, String instruction, Object data) {
         Future<JsonNode> task = null;
         try {
-            task = workers.get(job).submit(() -> provider.generate(instruction, data));
+            task = workers.get(job).submit(() -> {
+                if (provider instanceof HostedModel && !budget.admit(job)) {
+                    throw new IllegalStateException("Daily AI allowance reached");
+                }
+                return provider.generate(instruction, data);
+            });
             var result = task.get(6, TimeUnit.SECONDS);
             if (result != null && result.isObject()) return result;
         } catch (InterruptedException ex) {

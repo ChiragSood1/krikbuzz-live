@@ -17,6 +17,16 @@ import static org.mockito.Mockito.*;
 
 @SpringBootTest(properties = {"krikbuzz.simulation.enabled=false", "GROQ_API_KEY="})
 class CommentaryTest {
+    @Test void reservesIndependentDailyInteractiveAllowances() {
+        tx.executeWithoutResult(status -> {
+            db.update("DELETE FROM krikbuzz.interactive_budget");
+            var budget = new InteractiveBudget(org.springframework.jdbc.core.simple.JdbcClient.create(db),1,1);
+            org.junit.jupiter.api.Assertions.assertTrue(budget.admit(AiService.Work.MODERATION));
+            org.junit.jupiter.api.Assertions.assertFalse(budget.admit(AiService.Work.MODERATION));
+            org.junit.jupiter.api.Assertions.assertTrue(budget.admit(AiService.Work.QUESTION));
+            status.setRollbackOnly();
+        });
+    }
     final String id = UUID.randomUUID().toString();
     @Autowired Commentary worker;
     @Autowired CommentaryStore queue;
