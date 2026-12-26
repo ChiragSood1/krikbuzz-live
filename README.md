@@ -2,7 +2,22 @@
 
 India AI Open 2026 · Full Stack Developer · Build
 
-**Phase 6** opens directly into a [live simulated match](http://127.0.0.1:8080/). Watch as a guest, inspect player figures and explore the latest deliveries. The scoreboard recovers from disconnects over native WebSockets. Predict the next over and follow the game leaderboard. Read fan chat or sign in to post with moderation enabled. [Configure AI](#chat-and-model-setup) for commentary and Ask the Match. [Architecture and restart behavior](ARCHITECTURE.md)
+**Group 2** opens directly into a [live simulated match](http://127.0.0.1:8080/). Watch as a guest, inspect player figures and explore the latest deliveries. The scoreboard recovers from disconnects over native WebSockets. Predict the next over and follow the game leaderboard. Read fan chat or sign in to post with moderation enabled. [Configure AI](#chat-and-model-setup) for commentary and Ask the Match. [Architecture and restart behavior](ARCHITECTURE.md)
+
+## Group 2 · Local verification
+
+Implemented locally, live verification pending. Production builds include a manifest, icons and a generated service worker. Serve at the root on HTTPS or loopback. Browser installation is available from the browser menu where supported. A first visit requires connectivity. Wait for **Offline scorecard ready**. After a release, close old tabs to let the waiting worker activate. Storage eviction or private browser settings may remove the saved state. Voice uses browser speech recognition after a tap and may transmit audio to the browser vendor. Review the transcript, then press Ask. Typing works independently.
+
+### One-minute judge demo
+
+Open the match and note the saved sequence. Switch to airplane mode, close the tab, reopen the same URL and expand Full scorecard. Compare the timestamp and score. After 20 seconds restore connectivity. Wait for Live, inspect the missed range and expand a key moment. Return to live and compare with a connected viewer. Explore the over chart and wicket timeline. With a configured model, inspect the three highlights from a completed innings.
+
+### Checks run by Codex
+
+- 72 Java tests and 22 packaged Chrome tests passed locally with PostgreSQL. On http://127.0.0.1:18081 a cold offline navigation resumed from 1375 through 1381. Also checked rejected storage and old shell cache cleanup. Separate native Chrome permission denial preserved typing. Transcript success used simulated recognition.
+- The local Apple model selected three facts each for both innings of game 14 and the opener of game 15. Public `GET /api/matches/demo/summaries` returns the latest two completed innings with status and evidence. The normal Docker app requires hosted configuration for inference.
+- A separate local run used 50 score-protocol sockets, concurrent predictions, chat and Ask. Sequences 796–845 delivered 2,500/2,500, no duplicates, missing balls, ordering failures or disconnects. p50/95/99/max were 15.70/26.36/125.36/126.52 ms with clock uncertainty ±6.89 ms. This run overlapped other local builds. No public latency claim.
+- Repeated sequences 859–908 with the same workloads. All 2,500 arrived with no ordering, duplicate or disconnect failures. p50/95/99/max were 14.88/25.34/37.57/39.21 ms, uncertainty ±4.53 ms.
 
 ## Run the production build locally
 
@@ -22,7 +37,7 @@ Open [the app](http://127.0.0.1:8080/). Expect **Live** after synchronization, *
 1. Open two tabs on `/`. Match the score, tap a recent ball, then open **Full scorecard**. In the second innings, switch to the previous innings. Use **Back to live** for current figures.
 2. In Chrome DevTools, open Network → WS and inspect the JSON messages. Each ball has an integer sequence. The UI also requests score frames for authoritative batting and bowling figures.
 3. Take one tab offline with DevTools for ten seconds. Watch the other tab advance. Restore the connection. Look for the reconnect request with the saved `since`. Missed frames must arrive in order before the next fresh ball. Catching up can be very brief on loopback.
-4. Compare the updated tabs and [the server snapshot](http://127.0.0.1:8080/api/matches/demo) at the same sequence. Refresh. The page reads a fresh score and resumes automatically. Network changes on an already-open page are supported. A cold offline launch is pending.
+4. Compare the updated tabs and [the server snapshot](http://127.0.0.1:8080/api/matches/demo) at the same sequence. Refresh. The page reads a fresh score and resumes automatically. Network changes on an already-open page are supported. After offline readiness, close and reopen the scorecard offline.
 
 ### Cricket API demo
 
@@ -172,10 +187,10 @@ Local checks by Codex on Dec 23, 2026, macOS arm64, Java 21, PostgreSQL 17.12, N
 | M6 | Per-ball commentary and `POST /api/matches/:id/ask` | [Commentary](server/src/main/java/in/krikbuzz/ai) and [Ask](server/src/main/java/in/krikbuzz/ask) | [Queue](server/src/test/java/in/krikbuzz/ai) and [answers](server/src/test/java/in/krikbuzz/ask), local on-device inference | Pending | Hosted throughput and live guardrails |
 | M7 | Responsive and accessible UI | [Live view](client/src/live) and [account dialog](client/src/auth/Account.tsx) | Retry, keyboard, timeout, widths passed | Pending | Remaining features and assistive technology checks |
 | G1 | Redis fan-out across two instances | — | — | Pending | Optional scaling |
-| G2 | Innings summary and three highlights | — | — | Pending | Optional AI summary |
-| Bonus | Offline scorecard PWA | — | — | Pending | Selected bonus, offline reopen and recovery |
+| G2 | Innings summary and three highlights | [Digest](server/src/main/java/in/krikbuzz/ai/Digest.java) | Three facts per completed innings on Mac | Pending | Verify hosted inference |
+| Bonus | Offline scorecard PWA | [Worker](client/src/worker.js) | [Offline reopen](client/tests/offline.spec.ts) | Pending | Check public HTTPS and phone |
 | Bonus | Wicket push notifications | — | — | Pending | Optional push |
-| Bonus | Voice Ask | — | — | Pending | Optional voice input |
+| Bonus | Voice Ask | [Voice](client/src/ai/Voice.tsx) | [Browser tests](client/tests/voice.spec.ts) | Pending | Real dictation on device |
 
 ### Wire format to preserve
 
@@ -250,3 +265,4 @@ Submit `{"innings":1,"over":3,"bucket":"6-10"}` to `POST /api/matches/demo/predi
 | Group 2 | Codex · Voice uses tap-only browser recognition and editable input. Simulated denial and retry passed in Chrome. Speech may be processed by the browser provider. | Local verification | Public checks pending |
 | Group 2 | Codex · Innings summaries use unique jobs per game and innings. Three leased attempts select verified IDs in three groups. The hosted budget defaults to ten calls per UTC day. Six queue tests passed including one-ball chase and invalid response retry. | Local verification | Public checks pending |
 | Group 2 | Codex · While away uses a separate visible cursor and groups the captured range by game and innings. Momentum compares successive blocks of six attempts. Added wicket evidence, navigation and last-pick feedback. The packaged suite passed 22 tests after separating voice and answer announcements. A signed-in fan returned across innings at 865–871 and inspected the wicket-free key play. | Local verification | Public checks pending |
+| Hosted audit | Codex sampled request content with an external local tokenizer and compared official pricing. | See ARCHITECTURE.md for assumptions and measured prompt lengths. | No hosted usage or accuracy claim. |
