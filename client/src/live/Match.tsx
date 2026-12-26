@@ -1,3 +1,4 @@
+import { Timeline } from './Timeline'
 import { Reactions, useReactions } from './Reactions'
 import { Away, Insights } from './Insights'
 import { Digests } from "../ai/Digests"
@@ -97,6 +98,7 @@ export function Match({ session, signIn }: { session: Session | null; signIn: ()
       <Players key={gameId} snapshot={s} name={name} />
       <Feed counts={counts} commentary={commentary} balls={recent} name={name} />
       <Reactions key={gameId} balls={recent} counts={counts} live={status==='Live'} token={session?.token} signIn={signIn}/>
+      <Timeline key={gameId} balls={balls.filter(b=>b.gameId===gameId)} counts={counts} commentary={commentary} name={name}/>
       <Insights balls={recent} name={name}/>
     </div>
     <div className="features">

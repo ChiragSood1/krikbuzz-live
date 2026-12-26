@@ -29,7 +29,7 @@ export type Ball = {
   type: 'ball'; matchId: string; seq: number; gameId: number; innings: number
   over: number; ballInOver: number; attemptInOver: number; battingTeam: string
   strikerId: string; bowlerId: string; freeHit: boolean; wicketType: string | null
-  outcome: { kind: string }; runs: number; batRuns: number; score: Score
+  legal?:boolean; inningsComplete?:boolean; result?:Result | null; outcome: { kind: string }; runs: number; batRuns: number; score: Score
 }
 export type View = { savedAt?: number; schema?: number; snapshot: Snapshot; balls: Ball[] }
 export const historySize = 96

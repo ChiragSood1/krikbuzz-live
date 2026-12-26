@@ -219,3 +219,5 @@ The stream lock freezes entries on the first attempt. Settlement stores the tall
 Batched persisted reactions by game every 750 ms and kept their totals separate from delivery cursors. Two Chrome sessions verified fan-out and duplicate rejection. Scoped a previously ambiguous filter test.
 
 Reconciled seven badges from persisted game results on profile sync. Unlock time records first reconciliation. Prediction tests verified repeat sync, points isolation and a completed title.
+
+Derived interactive innings moments from sealed delivery history. Tested a sixth-ball extra, milestone and wicket before over completion.

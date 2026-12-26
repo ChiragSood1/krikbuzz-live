@@ -258,3 +258,7 @@ dialog { color:var(--ink); box-shadow:0 24px 72px #10204540; }
 .emotes button { flex:1; padding:5px 0; font-size:20px; }
 .emotes small { display:block; font-size:12px; }
 @media(prefers-reduced-motion:no-preference) { .pop { animation:enter .2s ease-out; } }
+.timeline li button { text-align:left; width:100%; padding:8px 0; border:0; border-bottom:1px solid var(--line); border-radius:0; }
+.timeline li b { margin-right:10px; }
+.timeline li button:is(:hover,[aria-pressed=true]) { background:#edf2ff; }
+.timeline li button:focus-visible { outline-offset:-3px; }
