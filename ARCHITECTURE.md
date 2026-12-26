@@ -185,3 +185,5 @@ Scorebook uses fixed parameterized SQL with match, game and an inclusive upper c
 The queue uses a delay after each poll. A fixed-rate executor can repeatedly invoke missed ticks after a sleeping machine resumes. The delay bounds request frequency and six slots allow for the eight-second interval plus a slow six-second inference at the normal scoring rate. Old backlog can grow under sustained outages or high manual simulation traffic.
 
 Offline shell uses hashed release assets and normal worker activation. IndexedDB stores the confirmed public state and timestamp atomically. Chrome reopened offline and replayed 132–138. Storage denial preserved live scoring.
+
+Voice uses tap-only browser recognition and editable input. Simulated denial and retry passed in Chrome. Speech may be processed by the browser provider.

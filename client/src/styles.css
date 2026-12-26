@@ -225,3 +225,7 @@ footer button:hover { color: var(--lime); }
   .feed ol { max-height: 292px; }
   .feed li { min-height: 73px; }
 }
+@media (prefers-reduced-motion:no-preference) {
+  .voice[aria-pressed=true] { animation: pulse 850ms ease infinite alternate; }
+  @keyframes pulse { to { box-shadow: 0 0 0 4px #c1fa6560; color: var(--lime); } }
+}

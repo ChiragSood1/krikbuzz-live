@@ -1,3 +1,4 @@
+import { Voice } from "./Voice"
 import { useState } from 'react'
 import { useQuestion } from './useQuestion'
 
@@ -10,6 +11,7 @@ export function Ask({ live }: { live: boolean }) {
   return <section className="feature" aria-label="Ask the match">
     <h2>Ask the match</h2>
     <p>AI finds the statistic. The scorebook supplies the answer.</p>
+    <Voice enabled={live && !busy} edit={edit} />
     <form onSubmit={event => { event.preventDefault(); void ask(question) }}>
       <input aria-label="Match question" placeholder="Who is the top scorer?"
         maxLength={240} value={question} onChange={e => edit(e.target.value)} disabled={busy} />
