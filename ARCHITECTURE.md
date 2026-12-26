@@ -273,3 +273,5 @@ One 585-byte example at 100,000 sockets every 2.5 seconds uses 23.4 MB/s before 
 **Redis is proposed only.** A second app running the current scheduler can double the tick rate. Row locking alone only serializes those ticks. Require database-fenced writer ownership and a persisted next due time, shared request limits, idempotent outbox publication, separate gateways and Redis wakeups backed by PostgreSQL gap recovery. Test identical streams on both nodes, leader termination, Redis loss, chat reconciliation, duplicate push suppression and recovery before enabling. The single-host release retains the tested path.
 
 Documented the tested single-instance release, rollout limits and proposed scaling. Verified local links, both benchmark files, clean clone and passing GitHub Actions for dfbb07c.
+
+Chrome exposed duplicate sections on game rollover. Reproduced two player sections in the controlled test, gave siblings distinct React keys and passed all 28 packaged checks.

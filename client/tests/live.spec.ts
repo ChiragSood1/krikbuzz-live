@@ -128,3 +128,29 @@ test('interrupted replay retries from the sealed cursor and ignores a duplicate 
     expect(await seq(page)).toBe(confirmed.seq)
     await expect(page.locator('.score strong')).toHaveText(confirmed.score.runs + '/' + confirmed.score.wickets)
   })
+
+test('game rollover unmounts the old players, reactions and timeline exactly once',async ({page,request})=>{
+  // A real scorecard with synthetic game identifiers isolates React component identity.
+  const initial:Snapshot=await (await request.get('/api/matches/demo')).json()
+  const {balls}=await (await request.get('/api/matches/demo/balls?since='+Math.max(0,initial.seq-1))).json()
+  const ball=balls[0]
+  expect(ball).toBeDefined()
+  await page.route('**/api/matches/demo',r=>r.fulfill({json:initial}))
+  let roll!:(step:number)=>void
+  await page.routeWebSocket('**/ws?*',ws=>{
+    ws.send(JSON.stringify({type:'score',snapshot:initial}))
+    roll=(step)=>{
+      const gameId=initial.game.gameId+step
+      const seq=initial.seq+step
+      ws.send(JSON.stringify({...ball,seq,gameId,innings:initial.innings}))
+      ws.send(JSON.stringify({type:'score',snapshot:{...initial,seq,game:{...initial.game,gameId}}}))
+    }
+  })
+  await page.goto('/')
+  await live(page)
+  for (const step of [1,2]) {
+    roll(step)
+    await expect(page.locator('[data-game]')).toHaveAttribute('data-game',String(initial.game.gameId+step))
+    for (const selector of ['.players','.reactions','.timeline']) await expect(page.locator(selector)).toHaveCount(1)
+  }
+})

@@ -1,0 +1,36 @@
+{
+  "origin": "http://127.0.0.1:18082",
+  "score": false,
+  "sideEvents": {},
+  "clients": 50,
+  "count": 50,
+  "start": 131,
+  "end": 180,
+  "received": 2500,
+  "missing": 0,
+  "duplicates": 0,
+  "outOfOrder": 0,
+  "closed": 0,
+  "before": {
+    "offset": -0.19580078125,
+    "error": 2.8013916015625
+  },
+  "after": {
+    "offset": -0.983642578125,
+    "error": 2.14306640625
+  },
+  "offset": -0.5897216796875,
+  "uncertainty": 4.1953125,
+  "p50": 15.96142578125,
+  "p95": 30.76953125,
+  "p99": 34.880859375,
+  "worst": {
+    "client": 48,
+    "seq": 167,
+    "ms": 35.30029296875
+  },
+  "atLeast1000ms": 0,
+  "maxReceiptGapMs": 2542.216796875,
+  "maxGenerationGapMs": 2524,
+  "maxBallBytes": 610
+}

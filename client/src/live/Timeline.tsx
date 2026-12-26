@@ -63,7 +63,7 @@ export function Timeline({balls,counts,commentary,name}:{
       <p>Over {b.over} through this ball · {over.map(row=>row.wicketType?'W':row.runs+(row.legal?'':' extra')).join(' · ')}</p>
       <p>{b.result ? 'Game complete' : b.inningsComplete ? 'Innings complete' :
         (b.score.target ? b.score.runsNeeded+' needed · ' : '')+b.score.ballsRemaining+' balls left'}</p>
-      <p>{commentary.lines.get(b.seq)?.line ?? b.outcome.kind+' · '+b.runs+' runs'} <Totals values={counts[b.seq]}/></p>
+      <p>{commentary.lines.get(b.seq)?.line ?? b.outcome.kind+' · '+b.runs+(b.runs===1?' run':' runs')} <Totals values={counts[b.seq]}/></p>
       <button onClick={()=>{choose(undefined);document.getElementById('live')?.focus()}}>Return to live</button>
     </div>}
     <ol>{events.map(({ball,labels})=><li key={ball.seq}><button aria-pressed={b?.seq===ball.seq} onClick={()=>choose(ball)}>

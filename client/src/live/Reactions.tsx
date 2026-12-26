@@ -65,7 +65,7 @@ export function Reactions({balls,counts,token,live,signIn}:{
     <h2>Stadium reactions</h2>
     <p><select aria-label="React to delivery" value={selected ?? ''} onChange={e=>{choose(Number(e.target.value)||undefined);show('')}}>
       <option value="">Latest · #{balls.at(-1)?.seq}</option>
-      {balls.slice().reverse().map(b=><option key={b.seq} value={b.seq}>#{b.seq} · {b.wicketType || b.runs+' runs'}</option>)}
+      {balls.slice().reverse().map(b=><option key={b.seq} value={b.seq}>#{b.seq} · {b.wicketType || b.runs+(b.runs===1?' run':' runs')}</option>)}
     </select> <label><input type="checkbox" checked={motion} onChange={e=>animate(e.target.checked)}/> Motion</label></p>
     <div className="emotes">{icons.map((icon,i)=><button key={icon} title={labels[i]} aria-label={labels[i]}
       disabled={!live||busy} onClick={()=>react(i)}>{icon}

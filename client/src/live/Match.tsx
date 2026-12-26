@@ -95,10 +95,10 @@ export function Match({ session, signIn }: { session: Session | null; signIn: ()
     <PredictionPanel teams={[first,second]} key={session?.user.id ?? 'guest'} session={session} signIn={signIn}
       target={s.nextPrediction} game={gameId} live={status === 'Live'} events={events} />
     <div className="columns">
-      <Players key={gameId} snapshot={s} name={name} />
+      <Players key={'players-'+gameId} snapshot={s} name={name} />
       <Feed counts={counts} commentary={commentary} balls={recent} name={name} />
-      <Reactions key={gameId} balls={recent} counts={counts} live={status==='Live'} token={session?.token} signIn={signIn}/>
-      <Timeline key={gameId} balls={balls.filter(b=>b.gameId===gameId)} counts={counts} commentary={commentary} name={name}/>
+      <Reactions key={'reactions-'+gameId} balls={recent} counts={counts} live={status==='Live'} token={session?.token} signIn={signIn}/>
+      <Timeline key={'timeline-'+gameId} balls={balls.filter(b=>b.gameId===gameId)} counts={counts} commentary={commentary} name={name}/>
       <Insights balls={recent} name={name}/>
     </div>
     <div className="features">

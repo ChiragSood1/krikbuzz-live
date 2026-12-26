@@ -24,12 +24,14 @@ Java 21, Spring Boot, Spring Security, PostgreSQL and Flyway serve one React and
 
 ### Release verification by Codex
 
-On a disposable database, Maven clean verify passed 80 tests. A clean local clone of dfbb07c ran 13 migrations, Docker Compose, npm ci, the production client build and 27 Chrome tests. A cold offline tab resumed 5 → 11. A separate disconnect crossed games 18 and 19 and split 1077–1083 into two recaps. Chrome viewport checks covered 320, 390, 430, 768, 1024, 1440 and 1920px. No real phone, public URL or distributed failover tested.
+On a disposable database, Maven clean verify passed 80 tests. A clean local clone of dfbb07c ran 13 migrations, Docker Compose, npm ci, the production client build and 27 Chrome tests. A cold offline tab resumed 5 → 11. After correcting duplicate React keys on game rollover, the packaged suite passed all 28 checks, including a second offline resume from 2004 → 2010. A separate disconnect crossed games 18 and 19 and split 1077–1083 into two recaps. Chrome viewport checks covered 320, 390, 430, 768, 1024, 1440 and 1920px. No real phone, public URL or distributed failover tested.
 
 | Local 50 × 50 | p50 ms | p95 | p99 | Max | Clock uncertainty | Max generation gap |
 |---|---:|---:|---:|---:|---:|---:|
 | [Mixed activity 1020–1069](docs/mixed.json) | 15.76 | 28.50 | 305.07 | 310.82 | ±7.17 | 2574 ms |
 | [Repeat 1081–1130](docs/repeat.json) | 14.00 | 19.72 | 20.78 | 21.17 | ±3.94 | 2521 ms |
+
+The [plain native WebSocket contract](docs/plain.json) on the fresh local Docker instance delivered 2,500/2,500 over 131–180. p50/95/99/max were 15.96/30.77/34.88/35.30 ms with uncertainty ±4.20 ms and maximum generation gap 2524 ms. No extra frame types, missing deliveries, duplicates, ordering failures or disconnects.
 
 Both native Mac runs used the score protocol with Apple inference, chat, questions, predictions, team selections and reactions. All 5,000 expected receipts arrived with zero gaps, duplicates, inversions, disconnects or receipts at or over one second. First run overlapped local builds and browser work. The repeat isolated those tasks. The first tail spike did not reproduce. Cause unproven. Server timestamps to Node receipt include commit and transport, excluding browser paint. Test accounts in screenshots were created by local automation.
 
@@ -315,3 +317,4 @@ Submit `{"innings":1,"over":3,"bucket":"6-10"}` to `POST /api/matches/demo/predi
 | Group 3 | Codex · Implemented opt-in encrypted VAPID push with endpoint allowlisting and at-most-once delivery. Verified request preparation and Chrome deep links. Fixed a prediction test selecting team support. Device receipt unverified. | Local verification | Public checks pending |
 | Group 3 | Codex · Inspected seven live widths again, protected narrow scores from the artwork and moved social controls below player statistics on phones. | Local verification | Public checks pending |
 | Group 3 | Codex · Documented the tested single-instance release, rollout limits and proposed scaling. Verified local links, both benchmark files, clean clone and passing GitHub Actions for dfbb07c. | Local verification | Public checks pending |
+| Group 3 | Codex · Chrome exposed duplicate sections on game rollover. Reproduced two player sections in the controlled test, gave siblings distinct React keys and passed all 28 packaged checks. | Local verification | Public checks pending |
