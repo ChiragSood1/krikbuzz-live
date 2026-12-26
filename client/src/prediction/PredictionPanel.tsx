@@ -1,3 +1,4 @@
+import { Battle } from './Battle'
 import { Profile } from './Profile'
 import { useState } from 'react'
 import { api } from '../api'
@@ -101,7 +102,8 @@ export function PredictionPanel(props: Props) {
           <p key={key(p)}>Game {p.gameId} · I{p.innings} O{p.over} · {p.bucket} · {p.status === 'VOID' ? 'Void — over never started' : 'Pending'}</p>)}
       </details>}
     </section>
-    {session?.user.role==='fan' && board && <Profile session={session} live={live}
+    {board?.sides && <Battle key={props.game} board={board} props={props} reload={reload}/>}
+    {session?.user.role==='fan'  && board && <Profile session={session} live={live}
       activity={[props.game,key(history[0]??null),history[0]?.status,board.personal?.settled].join(':')}/>}
   </div>
 }

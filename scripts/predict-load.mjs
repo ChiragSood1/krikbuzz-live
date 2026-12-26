@@ -14,10 +14,26 @@ const fans = await Promise.all(['Test A', 'Test B', 'Test C'].map(async name => 
   assert.equal(res.status, 201)
   return (await res.json()).token
 }))
+let game, last, reactions=0, supporters=0
 let previous, votes = 0, settlements = 0
 const stop = Date.now() + 145000
 while (Date.now() < stop) {
   const board = await (await fetch(match + '/leaderboard')).json()
+  const state = await (await fetch(match)).json()
+  if (!state.game.result && state.game.gameId!==game) {
+    game=state.game.gameId
+    for (const [i,token] of fans.entries()) {
+      const res=await send(match+'/support',{gameId:game,team:(i%2?state.game.first:state.game.second).id},token)
+      if (res.ok) supporters++
+      else assert.equal(res.status,409)
+    }
+  }
+  if (state.seq && last!==state.seq) {
+    last=state.seq
+    const res=await send(match+'/reactions',{game:state.game.gameId,seq:last,kind:last%6},fans[0])
+    if (res.ok) reactions++
+    else assert.equal(res.status,409)
+  }
   const target = board.nextPrediction
   settlements = Math.max(settlements, ...board.rankings.map(r => r.settled))
   if (target && previous !== JSON.stringify(target)) {
@@ -35,3 +51,5 @@ while (Date.now() < stop) {
   await delay(800)
 }
 assert.ok(votes > 0 && settlements > 0)
+console.log({reactions,supporters})
+assert.ok(reactions>0 && supporters>0)

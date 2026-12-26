@@ -4,6 +4,7 @@ import type { Target } from '../live/model'
 import { api, ApiError } from '../api'
 
 export type Props = {
+  teams: {id:string;name:string}[]
   game: number; target: Target | null; live: boolean; events: EventTarget
   session: Session | null; signIn: () => void
 }
@@ -15,7 +16,9 @@ export type Row = {
   userId: string; name: string; rank: number; points: number; predictions: number; settled: number
   correct: number; accuracy: number | null; streak: number; bestStreak: number; movement: number | null
 }
-type Board = {
+export type Board = {
+  sides:{team:string;fans:number;settled:number;exact:number;points:number}[]
+  supporting:string|null; complete:boolean
   gameId: number; version: number; nextPrediction: Target | null
   community: { bucket: string; count: number; percentage: number }[]
   rankings: Row[]; history: Pick[]; personal: Row | null; participants: number
@@ -45,14 +48,14 @@ export function usePredictions({ game, target, live, events, session }: Props) {
       setBoard(old => {
         if (!old || old.version >= next.version || next.gameId !== game) return old
         const personal = next.rankings.find(row => row.userId === session?.user.id) ?? old.personal
-        return { ...next, personal, history: old.history }
+        return { ...next, supporting:old.supporting, personal, history: old.history }
       })
     }
     events.addEventListener('leaderboard', update)
     api<Board>('/leaderboard', token, undefined, request.signal).then(next => {
       if (request.signal.aborted) return
       setBoard(old => old && old.version > next.version
-        ? { ...old, history: next.history, personal: old.rankings.find(r => r.userId === session?.user.id) ?? next.personal }
+        ? { ...old, supporting:next.supporting, history: next.history, personal: old.rankings.find(r => r.userId === session?.user.id) ?? next.personal }
         : next)
     }).catch(() => { if (!request.signal.aborted) setError('Rankings unavailable.') })
     return () => { request.abort(); events.removeEventListener('leaderboard', update) }

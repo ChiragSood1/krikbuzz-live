@@ -89,7 +89,7 @@ public class PredictionService {
         return settled;
     }
 
-    private void changed(String id) {
+    void changed(String id) {
         db.sql("UPDATE krikbuzz.match_streams SET board_version = board_version + 1 WHERE id = ?")
                 .param(id).update();
         events.publishEvent(new Changed(id));

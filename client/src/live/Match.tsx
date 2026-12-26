@@ -92,7 +92,7 @@ export function Match({ session, signIn }: { session: Session | null; signIn: ()
     </p>
     <Away balls={balls} name={name} live={status === 'Live'} seq={s.seq}/>
     <div className="centre">
-    <PredictionPanel key={session?.user.id ?? 'guest'} session={session} signIn={signIn}
+    <PredictionPanel teams={[first,second]} key={session?.user.id ?? 'guest'} session={session} signIn={signIn}
       target={s.nextPrediction} game={gameId} live={status === 'Live'} events={events} />
     <div className="columns">
       <Players key={gameId} snapshot={s} name={name} />

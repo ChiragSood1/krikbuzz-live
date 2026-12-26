@@ -111,6 +111,27 @@ class PredictionTest {
         assertThat(badges.evaluate(id,fan).get(4).unlockedAt()).isNotNull();
     }
 
+    @Autowired Battle battle;
+
+    @Test
+    void supportLocksAndUsesOnlyRealGameResults() {
+        var jwt=org.springframework.security.oauth2.jwt.Jwt.withTokenValue("fixture")
+                .header("alg","test").subject(fan.toString()).build();
+        var game=store.snapshot(id).game();
+        var choice=new Battle.Choice(game.gameId(),game.first().id());
+        battle.support(id,jwt,choice);
+        assertThatThrownBy(()->battle.support(id,jwt,new Battle.Choice(1,game.second().id())))
+                .isInstanceOf(ResponseStatusException.class);
+        predictions.submit(id,fan,1L,1,1,"0-5");
+        dots(6);
+        assertThat(board.read(id,null).supporting()).isNull();
+        assertThat(board.read(id,fan).supporting()).isEqualTo(choice.team());
+        assertThat(board.read(id,null).sides()).containsExactly(new Battle.Side(choice.team(),1,1,1,10));
+        dots(55);
+        assertThat(board.read(id,fan).sides()).isEmpty();
+        assertThatThrownBy(()->battle.support(id,jwt,choice)).isInstanceOf(ResponseStatusException.class);
+    }
+
     UUID fan;
 
     @BeforeEach

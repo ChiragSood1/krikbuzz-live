@@ -83,7 +83,7 @@ class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/auth/signup", "/api/auth/login", "/api/auth/session").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/matches/*/ask").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/matches/*/simulate").hasRole("admin")
-                        .requestMatchers(HttpMethod.POST, "/api/matches/*/predictions").hasRole("fan")
+                        .requestMatchers(HttpMethod.POST, "/api/matches/*/predictions", "/api/matches/*/support").hasRole("fan")
                         // Assets, health, match snapshots and delivery history are public.
                         .requestMatchers(HttpMethod.GET, "/**").permitAll()
                         .requestMatchers(HttpMethod.HEAD, "/**").permitAll()

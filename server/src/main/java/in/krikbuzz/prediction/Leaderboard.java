@@ -18,12 +18,16 @@ public class Leaderboard {
                       Double accuracy, int streak, int bestStreak, Integer movement) {}
     public record Vote(String bucket, int count, double percentage) {}
     public record Board(long gameId, long version, PredictionTarget nextPrediction, List<Vote> community,
-                        List<Row> rankings, int participants, Row personal, List<Pick> history) {}
+                        List<Row> rankings, int participants, Row personal, List<Pick> history,
+                        List<Battle.Side> sides, String supporting, boolean complete) {}
 
     private final JdbcClient db;
     private final MatchStore store;
 
-    Leaderboard(JdbcClient db, MatchStore store) {
+    private final Battle battle;
+
+    Leaderboard(JdbcClient db, MatchStore store, Battle battle) {
+        this.battle=battle;
         this.db = db;
         this.store = store;
     }
@@ -59,7 +63,8 @@ public class Leaderboard {
                 ORDER BY game_id DESC, innings DESC, over_no DESC LIMIT 12
                 """).params(id, viewer).query((rs, i) -> pick(rs)).list();
         return new Board(game, version, state.nextPrediction(), distribution(id, state.nextPrediction()),
-                rows.stream().limit(50).toList(), rows.size(), me, history);
+                rows.stream().limit(50).toList(), rows.size(), me, history,
+                battle.sides(id,game),battle.mine(id,game,viewer),state.game().result()!=null);
     }
 
     private static Pick pick(java.sql.ResultSet r) throws java.sql.SQLException {

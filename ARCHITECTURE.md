@@ -221,3 +221,5 @@ Batched persisted reactions by game every 750 ms and kept their totals separate 
 Reconciled seven badges from persisted game results on profile sync. Unlock time records first reconciliation. Prediction tests verified repeat sync, points isolation and a completed title.
 
 Derived interactive innings moments from sealed delivery history. Tested a sixth-ball extra, milestone and wicket before over completion.
+
+Added team selection under the game lock. Shared leaderboard snapshots aggregate supporter accuracy across all their game picks. Verified first choice, private selection, rollover and 14 prediction tests.
