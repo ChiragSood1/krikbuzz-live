@@ -27,6 +27,18 @@ export function Account({ session, setSession, mode, setMode }: Props) {
     return () => window.clearTimeout(timer)
   }, [session])
 
+  const [logoutError, setLogoutError] = useState(false)
+  async function logout() {
+    try {
+      const result = await fetch('/api/auth/session', { method: 'POST', headers: { 'X-Krikbuzz': 'logout' } })
+      if (!result.ok) throw new Error()
+      setLogoutError(false)
+      changeSession(null)
+    } catch {
+      setLogoutError(true)
+    }
+  }
+
   function changeSession(next: Session | null) {
     focusAfterChange.current = true
     setExpired(false)
@@ -42,7 +54,8 @@ export function Account({ session, setSession, mode, setMode }: Props) {
             <span>{session.user.role === 'admin' ? 'Admin' : 'Fan'} · Signed in</span>
             <h2>{session.user.name}</h2>
           </div>
-          <button type="button" ref={action} onClick={() => changeSession(null)}>Sign out</button>
+          <button type="button" ref={action} onClick={logout}>Sign out</button>
+          {logoutError && <span className="expired" role="alert">Reconnect to sign out</span>}
         </>
       ) : (
         <>

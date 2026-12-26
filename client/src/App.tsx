@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Match } from './live/Match'
-import type { Mode, Session } from './auth/session'
+import { readSession, type Mode, type Session } from './auth/session'
 import { Account } from './auth/Account'
 
 type Status = 'checking' | 'connected' | 'unavailable'
@@ -48,6 +48,19 @@ export function App() {
     const recheck = () => setStatus('checking')
     window.addEventListener('online', recheck)
     return () => window.removeEventListener('online', recheck)
+  }, [])
+
+  useEffect(() => {
+    const abort = new AbortController()
+    void fetch('/api/auth/session', {
+      method: 'POST', headers: { 'X-Krikbuzz': 'restore' }, cache: 'no-store',
+      signal: AbortSignal.any([abort.signal, AbortSignal.timeout(5000)]),
+    }).then(async response => {
+      if (!response.ok) return
+      const restored = readSession(await response.json())
+      if (!abort.signal.aborted && restored.expiresAt > Date.now()) setSession(current => current ?? restored)
+    }).catch(() => { /* Guest access stays available offline. */ })
+    return () => abort.abort()
   }, [])
 
   const health = (

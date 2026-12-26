@@ -1,5 +1,7 @@
 package in.krikbuzz.auth;
 
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -40,19 +42,34 @@ class AuthController {
 
     private final AuthService auth;
 
-    AuthController(AuthService auth) {
+    private final AttemptWindow attempts;
+    private final BrowserSession sessions;
+
+    AuthController(AuthService auth, AttemptWindow attempts, BrowserSession sessions) {
+        this.attempts = attempts;
+        this.sessions = sessions;
         this.auth = auth;
     }
 
     @PostMapping("/signup")
     @ResponseStatus(HttpStatus.CREATED)
-    AuthService.Session signup(@Valid @RequestBody Signup request) {
-        return auth.signup(request.email(), request.name(), request.password());
+    AuthService.Session signup(@Valid @RequestBody Signup request, HttpServletRequest http, HttpServletResponse response) {
+        attempts.check("auth:" + http.getRemoteAddr(), 60);
+        attempts.check("account:" + request.email(), 10);
+        var result = auth.signup(request.email(), request.name(), request.password());
+        if ("remember".equals(http.getHeader("X-Krikbuzz")))
+            sessions.remember(response, "fan".equals(result.user().role()) ? result.token() : "");
+        return result;
     }
 
     @PostMapping("/login")
-    AuthService.Session login(@Valid @RequestBody Login request) {
-        return auth.login(request.email(), request.password());
+    AuthService.Session login(@Valid @RequestBody Login request, HttpServletRequest http, HttpServletResponse response) {
+        attempts.check("auth:" + http.getRemoteAddr(), 60);
+        attempts.check("account:" + request.email(), 10);
+        var result = auth.login(request.email(), request.password());
+        if ("remember".equals(http.getHeader("X-Krikbuzz")))
+            sessions.remember(response, "fan".equals(result.user().role()) ? result.token() : "");
+        return result;
     }
 
     // Do not echo rejected credential values in errors or validation logs.

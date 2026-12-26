@@ -1,6 +1,7 @@
 package in.krikbuzz.ask;
 
 import java.util.Map;
+import in.krikbuzz.auth.AttemptWindow;
 import in.krikbuzz.ai.AiService;
 import in.krikbuzz.match.MatchStore;
 import org.springframework.http.HttpStatus;
@@ -20,19 +21,23 @@ class AskController {
     private final MatchStore matches;
     private final Scorebook book;
 
-    AskController(AiService ai, MatchStore matches, Scorebook book) {
+    private final AttemptWindow attempts;
+
+    AskController(AttemptWindow attempts, AiService ai, MatchStore matches, Scorebook book) {
+        this.attempts = attempts;
         this.ai = ai;
         this.matches = matches;
         this.book = book;
     }
 
     @PostMapping("/api/matches/{id}/ask")
-    Scorebook.Answer ask(@PathVariable String id, @RequestBody JsonNode body) {
+    Scorebook.Answer ask(@PathVariable String id, @RequestBody JsonNode body, jakarta.servlet.http.HttpServletRequest http) {
         String raw = body.path("question").asString("").strip();
         if (body.size()!=1 || !body.path("question").isString() || raw.isBlank() || raw.length()>240
                 || raw.codePoints().anyMatch(Character::isISOControl))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         var snapshot = matches.snapshot(id);
+        attempts.check("ask:" + id + ":" + http.getRemoteAddr(), 20);
         String text = Question.normalize(raw);
         if (Question.unsafe(text)) return book.refuse(snapshot,Question.UNSUPPORTED);
         var candidates = Question.candidates(text);

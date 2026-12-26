@@ -8,7 +8,7 @@ export type Session = {
 
 type Result = { session: Session } | { error: string }
 
-function readSession(data: unknown): Session {
+export function readSession(data: unknown): Session {
   if (!data || typeof data !== 'object' || !('token' in data) || !('user' in data)) {
     throw new Error('Missing session')
   }
@@ -36,13 +36,14 @@ export async function authenticate(mode: Mode, fields: FormData, signal: AbortSi
   try {
     const response = await fetch('/api/auth/' + mode, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'X-Krikbuzz': 'remember', 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
       cache: 'no-store',
       signal,
     })
     switch (response.status) {
       case 400: return { error: 'Check your details and try again.' }
+      case 429: return { error: 'Too many attempts. Retry in one minute.' }
       case 401: return { error: 'Email or password is incorrect.' }
       case 409: return { error: 'This email already has an account. Sign in instead.' }
     }
