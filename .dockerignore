@@ -7,6 +7,9 @@
 !client/vite.config.ts
 !client/src/
 !client/src/**
+!client/public/
+!client/public/**
+!client/shell.mjs
 !server/
 !server/.mvn/
 !server/.mvn/wrapper/

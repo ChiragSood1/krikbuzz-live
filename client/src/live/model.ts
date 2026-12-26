@@ -31,7 +31,7 @@ export type Ball = {
   strikerId: string; bowlerId: string; freeHit: boolean; wicketType: string | null
   outcome: { kind: string }; runs: number; batRuns: number; score: Score
 }
-export type View = { snapshot: Snapshot; balls: Ball[] }
+export type View = { savedAt?: number; schema?: number; snapshot: Snapshot; balls: Ball[] }
 export const historySize = 96
 
 export function valid(snapshot: Snapshot) {

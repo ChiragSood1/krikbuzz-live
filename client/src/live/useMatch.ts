@@ -27,6 +27,11 @@ export function useMatch() {
   const [events] = useState(() => new EventTarget())
   const [view, render] = useState<View>()
   const [status, setStatus] = useState<Status>('Connecting')
+  const [stored, setStored] = useState<boolean>()
+  const [shell, setShell] = useState(false)
+  useEffect(() => {
+    if ('serviceWorker' in navigator) void navigator.serviceWorker.ready.then(() => setShell(true))
+  }, [])
   const [attempt, refresh] = useState(0)
   useEffect(() => {
     let active = true
@@ -38,9 +43,9 @@ export function useMatch() {
     let failures = 0
 
     function publish(state: View) {
-      current = state
-      render(state)
-      void save(state)
+      current = { ...state, schema: 1, savedAt: Date.now() }
+      render(current)
+      void save(current).then(ok => { if (active) setStored(ok) })
     }
 
     function cancel() {
@@ -76,8 +81,13 @@ export function useMatch() {
       if (!navigator.onLine) {
         setStatus('Offline')
         const saved = current ?? await restore()
-        if (fresh() && saved) publish(saved)
+        if (fresh() && saved) { current = saved; render(saved); setStored(true) }
         return
+      }
+      if (!current && failures === 0) {
+        const saved = await restore()
+        if (!fresh()) return
+        if (saved) { current = saved; render(saved) }
       }
       if (!current) {
         abort = new AbortController()
@@ -89,7 +99,7 @@ export function useMatch() {
           if (!fresh()) return
           const saved = await restore()
           if (!fresh()) return
-          if (saved) publish(saved)
+          if (saved) { current = saved; render(saved) }
           else return retry()
         }
       }
@@ -149,5 +159,5 @@ export function useMatch() {
     }
   }, [attempt])
 
-  return { view, events, status, retry: () => refresh(n => n + 1) }
+  return { view, events, status, stored, shell, retry: () => refresh(n => n + 1) }
 }

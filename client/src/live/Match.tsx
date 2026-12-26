@@ -10,12 +10,12 @@ import type { Session } from '../auth/session'
 import { PredictionPanel } from '../prediction/PredictionPanel'
 
 export function Match({ session, signIn }: { session: Session | null; signIn: () => void }) {
-  const { view, events, status, retry } = useMatch()
+  const { view, events, status, stored, shell, retry } = useMatch()
   const commentary = useCommentary(events, status === 'Live')
   const light = <span aria-live="polite" data-connection={status}>{status}</span>
   if (!view) return <section className="loading">
     {light}
-    <h2>{status === 'Connecting' ? 'Loading the match…' : 'Waiting for the match feed'}</h2>
+    <h2>{status === 'Connecting' ? 'Loading the match…' : status === 'Offline' ? 'No saved scorecard. Connect once to save a match.' : 'Waiting for the match feed'}</h2>
     {status !== 'Connecting' && <button onClick={retry}>Retry match</button>}
   </section>
 
@@ -65,6 +65,11 @@ export function Match({ session, signIn }: { session: Session | null; signIn: ()
       </div>
       <Recent balls={recent} name={name} />
     </section>
+    <p className="empty" data-offline-ready={stored && shell}>
+      {status !== 'Live' && view.savedAt && <>Last updated {new Date(view.savedAt).toLocaleString()} · Read only · </>}
+      {stored === false ? 'Storage unavailable' : stored && shell ? 'Offline scorecard ready' : 'Offline copy unavailable'}
+      {' · #'}{s.seq}
+    </p>
     <PredictionPanel key={session?.user.id ?? 'guest'} session={session} signIn={signIn}
       target={s.nextPrediction} game={gameId} live={status === 'Live'} events={events} />
     <div className="columns">
