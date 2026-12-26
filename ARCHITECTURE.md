@@ -48,11 +48,11 @@ No hosting provider or public app URL is configured. These are selection criteri
 
 `AuthService.signup` runs Spring Security PBKDF2-HMAC-SHA256 (600,000 iterations, random 16-byte salt). `UserRepository.createFan` inserts a row using bound JDBC parameters. PostgreSQL generates a UUID and defaults the role to `fan`. V2 constrains roles and makes the normalized email unique. A single `INSERT … ON CONFLICT DO NOTHING RETURNING` lets one concurrent signup succeed and the other return 409. There is no check-then-insert race.
 
-`AuthService.login` compares the supplied password to the stored hash, doing comparable work against a dummy hash on an unknown email. Either failure returns 401. Only the public user projection leaves the repository for serialization. The token appears only in the required auth success response and subsequent Authorization headers.
+`AuthService.login` compares the supplied password to the stored hash, doing comparable work against a dummy hash on an unknown email. Either failure returns 401. Only the public user projection leaves the repository for serialization. The opt-in browser restore flow is described below.
 
 ### Trust boundary
 
-The server signs one-hour JWTs with a dedicated HS256 key using Spring Security and Nimbus. Claims carry the account UUID, role, issuer and timestamps. There is no password or email in the claims. For protected calls, Spring verifies the signature, issuer and timestamps with mandatory expiry and zero clock skew. Keep server clocks synchronized. A stateless filter chain accepts explicit bearer credentials. Revisit CSRF protection before adding cookie-based authentication.
+The server signs one-hour JWTs with a dedicated HS256 key using Spring Security and Nimbus. Claims carry the account UUID, role, issuer and timestamps. There is no password or email in the claims. For protected calls, Spring verifies the signature, issuer and timestamps with mandatory expiry and zero clock skew. Keep server clocks synchronized. A stateless filter chain accepts explicit bearer credentials. Restore and logout use only same-origin custom header POSTs with no cross-origin allowance. Protected business routes never use cookies for authorization.
 
 The simulator matcher requires `ROLE_admin` before MVC dispatch. Missing or invalid credentials give 401, and a valid fan receives 403. An enabled administrator reaches the simulation action in Phase 2. Public GET and HEAD requests remain open. Put any future private reads ahead of that rule.
 
@@ -62,7 +62,7 @@ The simulator matcher requires `ROLE_admin` before MVC dispatch. Missing or inva
 
 `Account` leaves the public view mounted while the native dialog is open. Escape or Close lets the browser return focus to the opening button before React unmounts the dialog. Successful login returns to the same screen with focus on Sign out. When later match actions open the dialog, preserve their context without silently repeating a time-sensitive write.
 
-`authenticate` sends only the fields for the selected operation. A 10-second deadline and cancellation on dismissal prevent a pending response from keeping the form busy. The client retains the session only in React memory. It reads the JWT expiry solely to schedule a guest-state transition. Refresh and Sign out discard the browser copy. A copied token remains valid on the server until expiry or key rotation. There is no browser-based authority decision.
+`authenticate` sends only the fields for the selected operation. A 10-second deadline and cancellation on dismissal prevent a pending response from keeping the form busy. React stores the active token in memory. A path-scoped HttpOnly cookie lets BrowserSession.restore revalidate a fan on refresh. It reads the JWT expiry solely to schedule a guest-state transition. Sign out clears the cookie. Production requires HTTPS. A copied token remains valid on the server until expiry or key rotation. There is no browser-based authority decision.
 
 Implementation references include Spring Security's [password storage](https://docs.spring.io/spring-security/reference/features/authentication/password-storage.html), [JWT resource server](https://docs.spring.io/spring-security/reference/servlet/oauth2/resource-server/jwt.html) and [request authorization](https://docs.spring.io/spring-security/reference/servlet/authorization/authorize-http-requests.html) guides.
 
@@ -146,7 +146,7 @@ The socket opens in **Catching up**. Only a matching score frame permits **Live*
 
 ### Rendering
 
-`Match` selects the current innings, orders the two simulated teams and restricts the visible feed to that innings. The scorecard can show the previous innings during a chase. `Recent` opens delivery details, including the attempt number for repeated illegal slots. The feed uses the last 96 confirmed deliveries at most, while both REST and WebSocket replay remain complete. The team crests and stadium are original SVGs. Inter and Barlow Condensed are bundled locally via Fontsource.
+`Match` selects the current innings, orders the two simulated teams and restricts the visible feed to that innings. The scorecard can show the previous innings during a chase. `Recent` opens delivery details, including the attempt number for repeated illegal slots. The feed uses the last 96 confirmed deliveries at most, while both REST and WebSocket replay remain complete. The brand and stitched cricket ball are original SVGs. Inter and Barlow Condensed are bundled locally via Fontsource.
 
 ## Phase 4 · Predictions
 
@@ -208,6 +208,8 @@ Codex counted prompt content and sample compact JSON using o200k_base outside th
 
 The earlier 1B proxy is withdrawn. [Cloudflare retired it on November 20](https://developers.cloudflare.com/changelog/post/2026-11-05-planned-model-deprecations/). The alternative adapter targets [Gemma 4 26B A4B IT](https://developers.cloudflare.com/workers-ai/models/gemma-4-26b-a4b-it/) via the OpenAI-compatible endpoint. At $0.10/M input and $0.30/M output, the sample workload costs about $0.211/day gross, exceeding the [free allocation](https://developers.cloudflare.com/workers-ai/platform/pricing/) equivalent of $0.11/day. Include the Workers Paid plan cost and check [account limits](https://developers.cloudflare.com/workers-ai/platform/limits/) before choosing. The default text-generation limit is 300 RPM, with 20 RPM on standard billing for paid-only models. Groq developer limits for GPT-OSS 20B are [1,000 RPM and 250K TPM](https://console.groq.com/docs/models). At 8,100 requests/day average traffic is 5.63 RPM, before bursts and retries. Six is a batch maximum. At 10,800 commentary calls the example rises to 13,140 total requests/day. Sample tokenizer counts cannot predict either provider's billed reasoning, template overhead or retry rates. HostedModel records provider-reported token counts only. No text or credentials are logged.
 
+## Group 3 implementation notes
+
 Added opt-in Cloudflare inference, durable interactive quotas and TLS deployment configuration. Verified 75 server tests and local Caddy validation. Hosted quality and costs need staging.
 
 Restored fan JWTs via a scoped HttpOnly Strict cookie and same-origin custom header. Protected actions still require Bearer. Added account and IP throttling and isolated questions per match after a 429 regression. Verified 76 backend tests and browser refresh and logout.
@@ -229,3 +231,45 @@ Preserved shared professional AI lines. Offered four labelled fact templates and
 Implemented opt-in encrypted VAPID push with endpoint allowlisting and at-most-once delivery. Verified request preparation and Chrome deep links. Fixed a prediction test selecting team support. Device receipt unverified.
 
 Inspected seven live widths again, protected narrow scores from the artwork and moved social controls below player statistics on phones.
+
+## Data relationships
+
+```mermaid
+erDiagram
+  MATCH_STREAMS ||--o{ GAMES : cycles
+  GAMES ||--o{ DELIVERIES : records
+  DELIVERIES ||--|| COMMENTARY : queues
+  DELIVERIES ||--o| DIGESTS : closes
+  DELIVERIES ||--o{ REACTIONS : receives
+  USERS ||--o{ REACTIONS : sends
+  USERS ||--o{ PREDICTIONS : submits
+  MATCH_STREAMS ||--o{ PREDICTIONS : locks
+  USERS ||--o{ SUPPORT : chooses
+  USERS ||--o{ ACHIEVEMENTS : earns
+  USERS ||--o{ PUSH_SUBSCRIPTIONS : registers
+  USERS ||--o{ CHAT_MESSAGES : writes
+```
+
+Prediction targets can reference the next game before its first ball. The foreign key therefore uses the stream. Settled rows reference a real delivery. User identifiers and counts can appear on public rankings. Private history, chosen team and badges require the viewer token.
+
+## Failure domains and a proposed 100,000-fan design
+
+```mermaid
+flowchart LR
+  Browser -->|HTTPS and WSS| Caddy
+  Caddy --> Spring
+  Spring -->|transactions and replay| PostgreSQL
+  PostgreSQL -->|claimed jobs| Workers
+  Workers -->|bounded inference| Provider
+  Spring -->|after commit| MatchHub
+  MatchHub -->|one writer per socket| Browser
+  Spring -->|opt in| PushService
+```
+
+Workers are in the single JVM. Caddy is in the production override only. Connections have bounded queues. A failed AI request does not hold a JDBC connection while waiting. Monitor database pool waits, open sockets, queue depth, failed jobs, WAL and disk. At 34,560 balls per day the stream adds about a million rows per month plus commentary, chat and indexes. Preserve complete replay. Partition by sequence range and test indexed access to older partitions before moving any data. Avoid logging auth headers, push endpoints and inference payloads.
+
+One 585-byte example at 100,000 sockets every 2.5 seconds uses 23.4 MB/s before snapshots, TLS and side events. Bandwidth, slow writes, copying room membership on churn and reconnect reads are risks. Sample frame sizes, queued bytes, GC pauses and room polling lag. Use a hot tail cache, jittered retries and gateway partitions. Coalesce standings and reaction deltas. Benchmark both synchronized reconnect and steady load.
+
+**Redis is proposed only.** A second app running the current scheduler can double the tick rate. Row locking alone only serializes those ticks. Require database-fenced writer ownership and a persisted next due time, shared request limits, idempotent outbox publication, separate gateways and Redis wakeups backed by PostgreSQL gap recovery. Test identical streams on both nodes, leader termination, Redis loss, chat reconciliation, duplicate push suppression and recovery before enabling. The single-host release retains the tested path.
+
+Documented the tested single-instance release, rollout limits and proposed scaling. Verified local links, both benchmark files, clean clone and passing GitHub Actions for dfbb07c.

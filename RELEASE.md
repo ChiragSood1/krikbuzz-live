@@ -30,3 +30,9 @@ docker compose exec -T db psql -U krikbuzz < scripts/ai-status.sql
 ```
 
 4. Check HTTPS health, WSS upgrades, signup, replay, real AI on safe and abusive fixtures, offline reopen, persistence and the 50-client test with permission. Check logs for AI token counts and pending work daily. Monitor disk, latency and health externally. Schedule encrypted off-VM pg_dump backups and test restores on a second database. Preserve the Compose project name and volumes across rebuilds. Never use down -v. Back up before migrations and test the previous image against schema changes before rollback. Keep billing, certificates, domain and monitoring active through 31 January 2027.
+
+## Optional Web Push
+
+Use a dedicated P-256 VAPID key pair generated privately with a standard Web Push tool. Put the base64url uncompressed public point in VAPID_PUBLIC_KEY, the private scalar in VAPID_PRIVATE_KEY and a monitored mailto URI in VAPID_SUBJECT. Keep keys stable across restarts. Only the public key is returned by GET /api/matches/demo/alerts. Do not paste private values in support messages. Recreate the app. In a supported HTTPS browser, sign in, open the fan profile, opt in and grant permission. Close the tab, wait for a wicket, then tap the system alert and verify the exact historical game, over and seq. Unsubscribe on the same browser and verify delivery stops. Test expired endpoints and operating-system permissions separately.
+
+The server supports the allowlisted Google, Mozilla and Apple push hosts. It uses web-push-java request preparation, AES128GCM and VAPID, a JDK HTTP client without redirect following and a bounded post-commit worker. The last sequence is claimed before sending. Expired 404/410 endpoints are removed. A crash, slow provider or overload may drop an alert. Browser subscriptions persist after sign-out. Treat the subscription table as sensitive. Local checks covered encryption and navigation, not provider or device delivery.

@@ -2,9 +2,46 @@
 
 India AI Open 2026 · Full Stack Developer · Build
 
-**Group 2** opens directly into a [live simulated match](http://127.0.0.1:8080/). Watch as a guest, inspect player figures and explore the latest deliveries. The scoreboard recovers from disconnects over native WebSockets. Predict the next over and follow the game leaderboard. Read fan chat or sign in to post with moderation enabled. [Configure AI](#chat-and-model-setup) for commentary and Ask the Match. [Architecture and restart behavior](ARCHITECTURE.md)
+Krikbuzz opens directly into a [live simulated match](http://127.0.0.1:8080/). Watch as a guest, inspect player figures and explore the latest deliveries. The scoreboard recovers from disconnects over native WebSockets. Predict the next over and follow the game leaderboard. Read fan chat or sign in to post with moderation enabled. [Configure AI](#chat-and-model-setup) for commentary and Ask the Match. [Architecture and restart behavior](ARCHITECTURE.md)
 
-## Group 2 · Local verification
+## Release status · 26 December 2026
+
+**Local release candidate.** No public service is running. See the [release runbook](RELEASE.md) for hosted model sizing, HTTPS, credentials and cost. Without a model the feed, predictions, reactions and statistics work. Moderation fails closed, questions are unavailable and AI work remains queued.
+
+![Live Pune chase, first-innings score and fan picks from the local simulator](docs/live.png)
+
+[Phone screenshot](docs/mobile.png) · [Cross-game recap](docs/recap.png) · [Design decisions](design-system/krikbuzz/MASTER.md)
+
+### Product and stack
+
+Java 21, Spring Boot, Spring Security, PostgreSQL and Flyway serve one React and TypeScript application. A native WebSocket carries committed deliveries. IndexedDB and a versioned service worker keep the scorecard available offline. [Architecture, data model and scaling](ARCHITECTURE.md)
+
+- Tap a ball, filter wickets or boundaries, explore milestones and inspect each over. The sticky score stays current while reading history.
+- Predict an over to join the leaderboard. Beat the Crowd needs at least five picks, a unique incorrect favourite and your exact pick. Crowd wins add no points. A tie has no winner.
+- Tap the signed-in name for seven achievement badges. Recognition occurs on profile sync. Match King needs five fans with settled entries. Support locks on the first choice each game. Fan Battle compares exact picks divided by all settled picks of each supporting group.
+- React once per delivery, up to 30 times per minute. Totals are shared and motion can be disabled. Commentary uses shared model-selected phrasing when enabled. Four optional labelled styles reformat facts locally and consume no extra inference.
+- Try voice input, edit the transcript and inspect the answer evidence. Three selections per completed innings require a working provider and budget. Push requires separate [VAPID configuration](RELEASE.md).
+
+### Release verification by Codex
+
+On a disposable database, Maven clean verify passed 80 tests. A clean local clone of dfbb07c ran 13 migrations, Docker Compose, npm ci, the production client build and 27 Chrome tests. A cold offline tab resumed 5 → 11. A separate disconnect crossed games 18 and 19 and split 1077–1083 into two recaps. Chrome viewport checks covered 320, 390, 430, 768, 1024, 1440 and 1920px. No real phone, public URL or distributed failover tested.
+
+| Local 50 × 50 | p50 ms | p95 | p99 | Max | Clock uncertainty | Max generation gap |
+|---|---:|---:|---:|---:|---:|---:|
+| [Mixed activity 1020–1069](docs/mixed.json) | 15.76 | 28.50 | 305.07 | 310.82 | ±7.17 | 2574 ms |
+| [Repeat 1081–1130](docs/repeat.json) | 14.00 | 19.72 | 20.78 | 21.17 | ±3.94 | 2521 ms |
+
+Both native Mac runs used the score protocol with Apple inference, chat, questions, predictions, team selections and reactions. All 5,000 expected receipts arrived with zero gaps, duplicates, inversions, disconnects or receipts at or over one second. First run overlapped local builds and browser work. The repeat isolated those tasks. The first tail spike did not reproduce. Cause unproven. Server timestamps to Node receipt include commit and transport, excluding browser paint. Test accounts in screenshots were created by local automation.
+
+Reproduce on an isolated native instance on port 18080 with the local Apple adapter. Start these commands together from the repository root in three terminals. They create real disposable fans and traffic. Never run companion scripts on a public instance.
+
+```sh
+LOCAL_INFERENCE=1 node scripts/ai-load.mjs
+node scripts/predict-load.mjs
+BASE_URL=http://127.0.0.1:18080 SCORE_PROTOCOL=1 node scripts/verify-feed.mjs
+```
+
+## Group 2 · Earlier local verification
 
 Implemented locally, live verification pending. Production builds include a manifest, icons and a generated service worker. Serve at the root on HTTPS or loopback. Browser installation is available from the browser menu where supported. A first visit requires connectivity. Wait for **Offline scorecard ready**. After a release, close old tabs to let the waiting worker activate. Storage eviction or private browser settings may remove the saved state. Voice uses browser speech recognition after a tap and may transmit audio to the browser vendor. Review the transcript, then press Ask. Typing works independently.
 
@@ -63,14 +100,14 @@ The first number should be one greater than the saved sequence. Wides and no-bal
 1. Open the home page as a guest. Select **Sign in**, then press Escape to return to the same button.
 2. Choose **Create account** with a test email, display name and unique password. Verify the signed-in name and fan role.
 3. Sign out. Try the same signup with a different email casing. The app should offer sign-in. Switch to sign-in, enter an incorrect password and then the correct one.
-4. Reload to return to guest access. The browser holds the session in memory for up to one hour. The account persists in PostgreSQL.
+4. Reload to restore the fan session until its one-hour expiry. Sign out to clear this browser. The account persists in PostgreSQL.
 
 ### Restart demo
 
 1. Keep the page open. Use the Network tab to inspect the JSON response to **Check again**.
 2. Run `docker compose stop app`. Press **Check again** on that open page. It should show **API unavailable**. The status reflects the last request.
 3. Run `docker compose start --wait app`. Press **Retry**. Expect **API connected**.
-4. Run `docker compose exec db psql -U krikbuzz -d krikbuzz -c 'SELECT version, success FROM public.flyway_schema_history;'`. V1 through V6 should each appear once.
+4. Run `docker compose exec db psql -U krikbuzz -d krikbuzz -c 'SELECT version, success FROM public.flyway_schema_history;'`. V1 through V13 should each appear once.
 
 ### Example environment
 
@@ -84,10 +121,9 @@ Create your own fan account with a display name (1–60 characters), email addre
 
 To enable the optional demo admin, set both `DEMO_ADMIN_EMAIL` and `DEMO_ADMIN_PASSWORD` in the private environment and recreate the app with `docker compose up -d --wait app`. Use a dedicated address and a random 16–128 character password. Never use a fan account. Leave both blank to disable admin login. Log in as the configured admin and send the returned bearer token to `POST /api/matches/demo/simulate` with no body. Each successful request adds one delivery immediately and returns it with HTTP 200. Retrying can add another ball. Guests receive 401 and fans receive 403.
 
-### Pending before public deployment
+### Account limits
 
-- Persistent login with a documented renewal, revocation and sign-out policy. Current browser sessions end on reload.
-- Authentication rate limiting for registration and login, with abuse and legitimate retry tests. These endpoints currently have no application throttle.
+The web app requests a path-scoped, HttpOnly, SameSite Strict cookie to restore fan access. The production override requires Secure. Admin access is memory-only. No silent renewal or per-token revocation. Sign-out clears the browser cookie, while copied tokens expire independently. Signup and login share a fixed minute window of 10 attempts per normalized account and 60 per source address. Ask allows 20 per minute per match and address. Limits are process-local. Verify trusted proxy addresses and monitor shared networks before launch.
 
 ## Development and tests
 
@@ -179,7 +215,7 @@ Local checks by Codex on Dec 23, 2026, macOS arm64, Java 21, PostgreSQL 17.12, N
 | Requirement | Contract or target | Implementation | Local test / evidence | Live evidence | Remaining work |
 | --- | --- | --- | --- | --- | --- |
 | Foundation | `GET /api/health` | [HealthController](server/src/main/java/in/krikbuzz/health/HealthController.java) | [Java](server/src/test/java/in/krikbuzz/health/HealthContractTest.java) and [browser](client/tests/connection.spec.ts) passed | Pending | HTTP liveness only |
-| M1 | `POST /api/auth/signup` and `/api/auth/login` | [Auth](server/src/main/java/in/krikbuzz/auth) | [8 Java tests](server/src/test/java/in/krikbuzz/auth/AuthContractTest.java) and [4 browser tests](client/tests/auth.spec.ts) passed | Pending | Persistent login and auth rate limiting |
+| M1 | `POST /api/auth/signup` and `/api/auth/login` | [Auth](server/src/main/java/in/krikbuzz/auth) | [8 Java tests](server/src/test/java/in/krikbuzz/auth/AuthContractTest.java) and [4 browser tests](client/tests/auth.spec.ts) passed | Pending | Verify Secure cookies and real proxy addresses |
 | M2 | `GET /api/matches`, `GET /api/matches/:id/balls?since=<seq>`, admin `POST /api/matches/:id/simulate` | [Engine, API and scheduler](server/src/main/java/in/krikbuzz/match) and [scoreboard](client/src/live/Match.tsx) | [Java tests](server/src/test/java/in/krikbuzz/match), [admin race](server/src/test/java/in/krikbuzz/auth/AuthContractTest.java) and [packaged replay](client/tests/matches.spec.ts) passed | Pending | Verify cadence on the deployed host |
 | M3 | `/ws?matchId=<id>&since=<seq>` | [WebSocket hub](server/src/main/java/in/krikbuzz/feed) | [Replay and isolation](server/src/test/java/in/krikbuzz/feed), [browser](client/tests/live.spec.ts) and [50 sockets](scripts/verify-feed.mjs) passed | Pending | Verify delivery and reconnect on the deployed host |
 | M4 | `POST /api/matches/:id/predictions`, `GET /api/matches/:id/leaderboard` | [Predictions](server/src/main/java/in/krikbuzz/prediction) and [React](client/src/prediction) | [Race and scoring](server/src/test/java/in/krikbuzz/prediction) and [two fans](client/tests/prediction.spec.ts) passed | Pending | Verify on deployed host |
@@ -189,7 +225,7 @@ Local checks by Codex on Dec 23, 2026, macOS arm64, Java 21, PostgreSQL 17.12, N
 | G1 | Redis fan-out across two instances | — | — | Pending | Optional scaling |
 | G2 | Innings summary and three highlights | [Digest](server/src/main/java/in/krikbuzz/ai/Digest.java) | Three facts per completed innings on Mac | Pending | Verify hosted inference |
 | Bonus | Offline scorecard PWA | [Worker](client/src/worker.js) | [Offline reopen](client/tests/offline.spec.ts) | Pending | Check public HTTPS and phone |
-| Bonus | Wicket push notifications | — | — | Pending | Optional push |
+| Bonus | Wicket push notifications | [VAPID](server/src/main/java/in/krikbuzz/push) | Signed request preparation and deep link | Pending | Verify actual background delivery |
 | Bonus | Voice Ask | [Voice](client/src/ai/Voice.tsx) | [Browser tests](client/tests/voice.spec.ts) | Pending | Real dictation on device |
 
 ### Wire format to preserve
@@ -211,7 +247,7 @@ Ask about the top scorer, individual runs or sixes by player name, most wickets,
 
 `GET /api/matches/demo/commentary` returns enabled state and the newest 100 jobs. Use `?since=<seq>` to page older ranges in ascending order. The score protocol sends `commentary` with data containing matchId, seq, status and line. The UI labels only persisted model-selected phrasing as AI. Disabled or exhausted budgets leave work pending. The operator recovery procedure is in ARCHITECTURE.md.
 
-A ball every 2.5 s is 34,560 per day. Groq's [published free limits](https://console.groq.com/docs/rate-limits) for GPT-OSS 20B show 10 RPM, 100 RPD, 8K TPM and 200K TPD. A batch of up to six balls with eight seconds between calls is at most about 10,800 requests/day. At an assumed 300 input and 150 output tokens each, [list prices](https://console.groq.com/docs/model/openai/gpt-oss-20b) of $0.17 and $0.36 per million imply about $1.13/day before retries, reasoning variability, chat and questions. This is an estimate, not a bill. Check actual account limits and set provider spending controls. The server caps hosted commentary at 50 requests per UTC day by default via COMMENTARY_REQUESTS_PER_DAY. This cannot sustain continuous coverage. Raise only with sufficient quota. Local Apple inference checks the queue every second without hosted calls.
+See [capacity and workload budgets](RELEASE.md). Default caps protect development traffic and cannot cover continuous generation. The fallback is always labelled as recorded play.
 
 ### Chat and model setup
 
@@ -278,3 +314,4 @@ Submit `{"innings":1,"over":3,"bucket":"6-10"}` to `POST /api/matches/demo/predi
 | Group 3 | Codex · Preserved shared professional AI lines. Offered four labelled fact templates and a local preference while optional hosted style generation remains disabled for capacity. Tested wide versus boundary wording. | Local verification | Public checks pending |
 | Group 3 | Codex · Implemented opt-in encrypted VAPID push with endpoint allowlisting and at-most-once delivery. Verified request preparation and Chrome deep links. Fixed a prediction test selecting team support. Device receipt unverified. | Local verification | Public checks pending |
 | Group 3 | Codex · Inspected seven live widths again, protected narrow scores from the artwork and moved social controls below player statistics on phones. | Local verification | Public checks pending |
+| Group 3 | Codex · Documented the tested single-instance release, rollout limits and proposed scaling. Verified local links, both benchmark files, clean clone and passing GitHub Actions for dfbb07c. | Local verification | Public checks pending |
