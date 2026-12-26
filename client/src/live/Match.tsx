@@ -1,3 +1,4 @@
+import { Reactions, useReactions } from './Reactions'
 import { Away, Insights } from './Insights'
 import { Digests } from "../ai/Digests"
 import { Ask } from "../ai/Ask"
@@ -32,6 +33,7 @@ function Tabs({ score }: { score: string }) {
 export function Match({ session, signIn }: { session: Session | null; signIn: () => void }) {
   const { view, events, status, stored, shell, retry } = useMatch()
   const commentary = useCommentary(events, status === 'Live')
+  const counts = useReactions(events,view?.snapshot.game.gameId ?? 0,status==='Live')
   const light = <span aria-live="polite" data-connection={status}>{status}</span>
   if (!view) return <section className="loading">
     {light}
@@ -93,7 +95,8 @@ export function Match({ session, signIn }: { session: Session | null; signIn: ()
       target={s.nextPrediction} game={gameId} live={status === 'Live'} events={events} />
     <div className="columns">
       <Players key={gameId} snapshot={s} name={name} />
-      <Feed commentary={commentary} balls={recent} name={name} />
+      <Feed counts={counts} commentary={commentary} balls={recent} name={name} />
+      <Reactions key={gameId} balls={recent} counts={counts} live={status==='Live'} token={session?.token} signIn={signIn}/>
       <Insights balls={recent} name={name}/>
     </div>
     <div className="features">

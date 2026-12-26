@@ -215,3 +215,5 @@ Restored fan JWTs via a scoped HttpOnly Strict cookie and same-origin custom hea
 Applied UI UX Pro Max sports typography and accessibility guidance to an original editorial match layout. Checked seven Chrome widths, 22 browser tests and adjusted ball artwork behind narrow scores.
 
 The stream lock freezes entries on the first attempt. Settlement stores the tally and one crowd result per immutable pick. Five voters and a unique wrong plurality are required. Prediction and restart suites passed.
+
+Batched persisted reactions by game every 750 ms and kept their totals separate from delivery cursors. Two Chrome sessions verified fan-out and duplicate rejection. Scoped a previously ambiguous filter test.

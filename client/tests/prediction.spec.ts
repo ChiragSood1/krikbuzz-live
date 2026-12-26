@@ -42,3 +42,26 @@ test('two fans receive the same public board and recover private history after r
     expect(await second.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
   } finally { await second.close() }
 })
+
+test('a reaction reaches a second spectator without advancing their cursor artificially', async ({page,browser,baseURL})=>{
+  const other = await browser.newPage({baseURL})
+  try {
+    await signup(page,'Reaction fan')
+    await other.goto('/')
+    await expect(other.locator('[data-connection=Live]')).toBeVisible()
+    await expect.poll(async () => {
+      const s = await (await page.request.get('/api/matches/demo')).json()
+      return !s.game.result && s.score.ballsRemaining > 2 && (s.score.runsNeeded ?? 20) > 12
+        && s.score.legalBalls > 0 && s.score.wickets < 9
+    }, {timeout:25000}).toBeTruthy()
+    const shot=page.getByRole('button',{name:'Incredible shot'})
+    await shot.click()
+    const notice=page.getByText(/Reaction sent for/)
+    await expect(notice).toBeVisible()
+    const seq=(await notice.innerText()).split('#')[1]
+    await expect(other.locator('.feed li[data-seq="'+seq+'"] [aria-label^="Incredible shot"]')).toBeAttached()
+    await page.getByLabel('React to delivery').selectOption(seq!)
+    await shot.click()
+    await expect(page.getByText(/Already reacted/)).toBeVisible()
+  } finally { await other.close() }
+})

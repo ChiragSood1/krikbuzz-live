@@ -254,3 +254,7 @@ dialog { color:var(--ink); box-shadow:0 24px 72px #10204540; }
   @keyframes boundary { 50% { transform:scale(1.1); box-shadow:0 0 0 4px #2049c922; } }
   @keyframes wicket { from { transform:rotate(-16deg); } }
 }
+.emotes { display:flex; gap:3px; }
+.emotes button { flex:1; padding:5px 0; font-size:20px; }
+.emotes small { display:block; font-size:12px; }
+@media(prefers-reduced-motion:no-preference) { .pop { animation:enter .2s ease-out; } }

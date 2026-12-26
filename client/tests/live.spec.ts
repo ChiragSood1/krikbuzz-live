@@ -89,7 +89,7 @@ test('real player tables, feed and delivery detail remain usable at four widths'
   await page.getByRole('button', { name: 'Full scorecard' }).click()
   await expect(page.locator('.extras')).toBeVisible()
   await page.getByRole('button', { name: 'Back to live' }).click()
-  await page.getByRole('combobox').selectOption('Wickets')
+  await page.getByRole('combobox', { name: 'Filter deliveries' }).selectOption('Wickets')
   await expect(page.locator('.feed li:not(:has(.out))')).toHaveCount(0)
 })
 
