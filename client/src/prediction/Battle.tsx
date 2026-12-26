@@ -25,7 +25,7 @@ export function Battle({props,board,reload}:{props:Props;board:Board;reload:()=>
       return <button key={team.id} aria-pressed={team.id===board.supporting}
         disabled={!props.live||board.complete||busy||!!board.supporting||props.session?.user.role==='admin'}
         onClick={()=>support(team.id)}>{team.name}
-        <small>{side?.fans??0} fans {total>0 && '· '+Math.round((side?.fans??0)*100/total)+'%'}</small>
+        <small>{side?.fans??0} {(side?.fans??0)===1?"fan":"fans"} {total>0 && '· '+Math.round((side?.fans??0)*100/total)+'%'}</small>
       </button>
     })}</div>
     {board.sides.map(s=><p key={s.team}>{s.team} · {s.exact}/{s.settled} exact

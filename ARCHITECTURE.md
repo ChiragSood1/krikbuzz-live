@@ -227,3 +227,5 @@ Added team selection under the game lock. Shared leaderboard snapshots aggregate
 Preserved shared professional AI lines. Offered four labelled fact templates and a local preference while optional hosted style generation remains disabled for capacity. Tested wide versus boundary wording.
 
 Implemented opt-in encrypted VAPID push with endpoint allowlisting and at-most-once delivery. Verified request preparation and Chrome deep links. Fixed a prediction test selecting team support. Device receipt unverified.
+
+Inspected seven live widths again, protected narrow scores from the artwork and moved social controls below player statistics on phones.
