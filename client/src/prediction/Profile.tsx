@@ -1,3 +1,4 @@
+import { Alerts } from '../live/Alerts'
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../api'
 import type { Session } from '../auth/session'
@@ -45,5 +46,6 @@ export function Profile({session,activity,live}:{session:Session; activity:strin
           <p>{badges[i]?.[1]}</p></div>
       </div>)}
     </details>
+    <Alerts token={session.token}/>
   </section>
 }

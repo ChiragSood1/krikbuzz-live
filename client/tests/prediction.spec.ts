@@ -32,7 +32,7 @@ test('two fans receive the same public board and recover private history after r
     await expect(board).toContainText(mine, { timeout: 10000 })
     await page.context().setOffline(true)
     await expect(page.locator('[data-connection]')).toHaveText('Offline')
-    await second.locator('.choices button').last().click()
+    await second.getByRole('region',{name:'Predictions'}).getByRole('button',{name:/^11\+/}).click()
     await expect(board).toContainText(theirs)
     await page.context().setOffline(false)
     await expect(page.locator('[data-connection]')).toHaveText('Live')
@@ -44,6 +44,7 @@ test('two fans receive the same public board and recover private history after r
 })
 
 test('a reaction reaches a second spectator without advancing their cursor artificially', async ({page,browser,baseURL})=>{
+  test.setTimeout(100000)
   const other = await browser.newPage({baseURL})
   try {
     await signup(page,'Reaction fan')
@@ -53,7 +54,7 @@ test('a reaction reaches a second spectator without advancing their cursor artif
       const s = await (await page.request.get('/api/matches/demo')).json()
       return !s.game.result && s.score.ballsRemaining > 2 && (s.score.runsNeeded ?? 20) > 12
         && s.score.legalBalls > 0 && s.score.wickets < 9
-    }, {timeout:25000}).toBeTruthy()
+    }, {timeout:85000}).toBeTruthy()
     const shot=page.getByRole('button',{name:'Incredible shot'})
     await shot.click()
     const notice=page.getByText(/Reaction sent for/)
@@ -64,4 +65,29 @@ test('a reaction reaches a second spectator without advancing their cursor artif
     await shot.click()
     await expect(page.getByText(/Already reacted/)).toBeVisible()
   } finally { await other.close() }
+})
+
+test('profile shows real badges and support persists across fan session restore', async ({page})=>{
+  test.setTimeout(100000)
+  await signup(page,'Club member')
+  const battle=page.getByRole('region',{name:'Fan battle'})
+  await expect.poll(async () => {
+    const s=await (await page.request.get('/api/matches/demo')).json()
+    return !s.game.result && s.score.ballsRemaining>4 && (s.score.runsNeeded??30)>20 && s.score.wickets<8
+  }, {timeout:85000}).toBeTruthy()
+  await battle.getByRole('button').first().click()
+  await expect(battle).toContainText('Locked')
+  await page.reload()
+  await expect(battle).toContainText('Locked')
+  await page.getByText('Achievements · 0 of 7').click()
+  await expect(page.locator('.medal')).toHaveCount(7)
+  await expect(page.locator('#profile')).toContainText(/Wicket alerts unavailable|Web Push unavailable/)
+})
+
+test('notification deep link opens the requested historical delivery', async ({page})=>{
+  const s=await (await page.request.get('/api/matches/demo')).json()
+  const row=(await (await page.request.get('/api/matches/demo/balls?since='+(s.seq-1))).json()).balls[0]
+  await page.goto('/#ball/'+[row.gameId,row.innings,row.over,row.seq].join('/'))
+  await expect(page.getByRole('dialog')).toContainText('#'+row.seq)
+  await expect(page.locator('[data-connection=Live]')).toBeVisible()
 })

@@ -20,3 +20,18 @@ self.addEventListener('fetch', event => {
   if (!files.includes(key)) return
   event.respondWith(caches.open(version).then(async cache => (await cache.match(key)) ?? fetch(req)))
 })
+
+self.addEventListener('push', event => {
+  if (!event.data) return
+  const data = event.data.json()
+  if (![data.seq,data.game,data.innings,data.over].every(n => Number.isSafeInteger(n) && n>0)) return
+  event.waitUntil(self.registration.showNotification(data.title, {
+    body:data.body, tag:'wicket-'+data.seq, icon:'/icon-192.png',
+    data:'#ball/'+[data.game,data.innings,data.over,data.seq].join('/'),
+  }))
+})
+self.addEventListener('notificationclick', event => {
+  event.notification.close()
+  const path = event.notification.data
+  if (/^#ball\/\d+\/\d+\/\d+\/\d+$/.test(path)) event.waitUntil(self.clients.openWindow('/'+path))
+})

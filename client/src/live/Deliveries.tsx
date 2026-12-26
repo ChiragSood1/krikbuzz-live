@@ -1,6 +1,7 @@
+import { api } from '../api'
 import { adapt, preferredVoice, voices } from './voices'
 import { Totals, type Counts } from './Reactions'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import type { useCommentary } from '../ai/useCommentary'
 import type { Ball } from './model'
 
@@ -34,6 +35,14 @@ type Props = { balls: Ball[]; name: (id: string) => string }
 
 export function Recent({ balls, name }: Props) {
   const [selected, select] = useState<Ball>()
+  useEffect(()=>{
+    const match=/^#ball[/](\d+)[/](\d+)[/](\d+)[/](\d+)$/.exec(location.hash)
+    if (!match) return
+    const request=new AbortController()
+    api<Ball[]>('/overs/'+match.slice(1,4).join('/'),undefined,undefined,request.signal)
+      .then(rows=>select(rows.find(b=>b.seq===Number(match[4])))).catch(()=>undefined)
+    return ()=>request.abort()
+  },[])
   return <div className="recent">
     <span className="small">Last six</span>
     {balls.length === 0 && <small>Awaiting first ball</small>}
