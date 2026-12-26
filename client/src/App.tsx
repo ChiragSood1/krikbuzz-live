@@ -44,18 +44,13 @@ export function App() {
     }
   }, [status])
 
-  return (
-    <>
-      <header><div className="wrap top">
-        <h1>
-          <svg viewBox="0 0 40 40" aria-hidden="true">
-            <path d="M10 10h5L9 36H4zm9 0h5l-6 26h-5zm9 0h5l-6 26h-5zM12 4h10l-1 4H11zm12 0h10l-1 4H23z" />
-          </svg>
-          Krikbuzz&nbsp;<span>Live</span>
-        </h1>
-        <Account session={session} setSession={setSession} mode={mode} setMode={setMode} />
-      </div></header>
-      <main className="wrap"><Match session={session} signIn={() => setMode('login')} /></main>
+  useEffect(() => {
+    const recheck = () => setStatus('checking')
+    window.addEventListener('online', recheck)
+    return () => window.removeEventListener('online', recheck)
+  }, [])
+
+  const health = (
       <footer className="wrap">
         <section aria-label="Connection check">
           <div role="status" data-state={status}>{labels[status]}</div>
@@ -68,6 +63,22 @@ export function App() {
           </button>
         </section>
       </footer>
+  )
+  return (
+    <>
+      <header><div className="wrap top">
+        <h1>
+          <svg viewBox="0 0 40 40" aria-hidden="true">
+            <path d="M10 10h5L9 36H4zm9 0h5l-6 26h-5zm9 0h5l-6 26h-5zM12 4h10l-1 4H11zm12 0h10l-1 4H23z" />
+          </svg>
+          Krikbuzz&nbsp;<span>Live</span>
+        </h1>
+        <Account session={session} setSession={setSession} mode={mode} setMode={setMode} />
+      </div></header>
+      {status === "unavailable" && health}
+      <main className="wrap"><Match session={session} signIn={() => setMode('login')} /></main>
+      {status !== "unavailable" && health}
+
     </>
   )
 }

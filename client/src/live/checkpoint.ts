@@ -47,3 +47,20 @@ export async function save(view: View) {
     })
   } catch { return false }
 }
+
+// Last visible score belongs to the reader. Background sockets still update the public card.
+export async function markVisible(seq: number) {
+  const db = await open()
+  return new Promise<number | undefined>((resolve, reject) => {
+    const tx = db.transaction('matches', 'readwrite')
+    const store = tx.objectStore('matches')
+    const read = store.get('seen:demo')
+    let previous: number | undefined
+    read.onsuccess = () => {
+      if (Number.isSafeInteger(read.result)) previous = read.result
+      if (previous === undefined || previous < seq) store.put(seq, 'seen:demo')
+    }
+    tx.oncomplete = () => resolve(previous)
+    tx.onabort = () => reject(Error('Storage unavailable'))
+  })
+}

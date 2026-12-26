@@ -47,6 +47,8 @@ export function PredictionPanel(props: Props) {
   return <div className="features">
     <section className="feature" aria-label="Predictions">
       <h2>Predict the over</h2>
+      {settled[0] && <p aria-live="polite">Last pick · Game {settled[0].gameId} · I{settled[0].innings} O{settled[0].over}
+        {' · '}{settled[0].actualRuns} runs · <b>+{settled[0].points} pts</b></p>}
       {target ? <p>Game {target.gameId} · Innings {target.innings} · Over {target.over} · Runs including extras</p>
         : <p>Locked until the next game.</p>}
       {!live && <p>Predictions paused while reconnecting.</p>}
@@ -67,7 +69,7 @@ export function PredictionPanel(props: Props) {
         <p key={key(p)}>Locked · I{p.innings} O{p.over} · {p.bucket} runs</p>)}
       {settled[0] && <PredictionResult key={key(settled[0])} pick={settled[0]} />}
     </section>
-    <section className="feature" aria-label="Leaderboard">
+    <section className="feature" id="ranks" aria-label="Leaderboard">
       <h2>Leaderboard · Game {props.game}</h2>
       {board?.personal && <PersonalStats row={board.personal} />}
       {board ? <Leaderboard rows={board.rankings} /> : <p>{error || 'Loading standings…'}</p>}

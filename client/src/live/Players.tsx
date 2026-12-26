@@ -17,7 +17,7 @@ export function Players({ snapshot: s, name }: { snapshot: Snapshot; name: (id: 
   const bowlers = innings.bowling.filter(p => (!showOpening && p.playerId === s.bowlerId)
     || ((full || complete) && (p.legalBalls || p.runs)))
   const extras = innings.extras
-  return <section className="players" aria-label="Player statistics">
+  return <section className="players" id="card" aria-label="Player statistics">
     <div className="bar">
       <h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 3 6 6L10 20l-6-6ZM7 17l-5 5"/><circle cx="19" cy="19" r="2.7"/></svg>
         {full || s.game.result ? 'Scorecard' : 'At the crease'}</h2>

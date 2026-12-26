@@ -57,5 +57,5 @@ export function Voice({ enabled, edit }: { enabled: boolean; edit: (s: string) =
   }
   return <p><button disabled={!enabled} aria-pressed={listening} className="voice"
     onClick={listening ? cancel : start}>{listening ? 'Listening · Cancel' : 'Voice question'}</button>
-    <span aria-live="polite"> {notice}</span></p>
+    <span role="log" aria-label="Voice input"> {notice}</span></p>
 }

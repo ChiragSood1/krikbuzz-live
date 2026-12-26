@@ -19,3 +19,12 @@ test('speech denial and editable retry without auto-send', async ({page}) => {
   await expect(page.getByLabel('Match question')).toHaveValue('Current score')
   await page.getByLabel('Match question').fill('Current score?')
 })
+
+test('typing stays available without browser recognition', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.assign(window, { SpeechRecognition: undefined, webkitSpeechRecognition: undefined })
+  })
+  await page.goto('/')
+  await expect(page.getByText(/Voice unavailable here/)).toBeVisible()
+  await expect(page.getByLabel('Match question')).toBeEditable()
+})

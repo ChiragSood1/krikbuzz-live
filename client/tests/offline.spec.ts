@@ -31,6 +31,12 @@ test('cold offline scorecard resumes from the sealed cursor', async ({ page, con
   await expect(next.locator('[data-connection]')).toHaveText('Live')
   const end = Number(await next.locator('[data-cursor]').getAttribute('data-cursor'))
   expect(frames.filter(n => n<=end)).toEqual(Array.from({length:end-since},(_,i)=>since+i+1))
+  const recap = next.getByRole('region',{name:'While you were away'})
+  await expect(recap).toBeVisible()
+  await recap.locator('summary').first().click()
+  await expect(recap.getByText(/Attempt/).first()).toBeVisible()
+  await recap.getByText('Return to live').click()
+  await expect(recap).toHaveCount(0)
   console.log('offline replay',since,end)
 })
 
@@ -39,4 +45,23 @@ test('storage denial leaves live match usable', async ({page}) => {
   await page.goto('/')
   await expect(page.getByText(/Storage unavailable/)).toBeVisible()
   await expect(page.locator('[data-connection]')).toHaveText('Live')
+})
+
+test('new shell activation removes only old Krikbuzz caches and never caches requests', async ({page}) => {
+  await page.goto('/api/health')
+  await page.evaluate(async () => {
+    await caches.open('krikbuzz-shell-old')
+    await caches.open('other-app')
+  })
+  await page.goto('/')
+  await expect(page.locator('[data-offline-ready=true]')).toBeVisible()
+  const names = await page.evaluate(() => caches.keys())
+  expect(names).toContain('other-app')
+  expect(names).not.toContain('krikbuzz-shell-old')
+  const files = await page.evaluate(async () => {
+    const name = (await caches.keys()).find(k => k.startsWith('krikbuzz-shell-'))!
+    return (await (await caches.open(name)).keys()).map(r => new URL(r.url).pathname)
+  })
+  expect(files).toContain('/index.html')
+  expect(files.every(f=>!f.startsWith('/api') && !f.startsWith('/ws'))).toBe(true)
 })

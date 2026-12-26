@@ -8,7 +8,7 @@ const examples = ['Who is the highest scorer?', 'Which over was the most expensi
 export function Ask({ live }: { live: boolean }) {
   const [question, edit] = useState('')
   const { response, busy, error, ask } = useQuestion()
-  return <section className="feature" aria-label="Ask the match">
+  return <section className="feature" id="ask" aria-label="Ask the match">
     <h2>Ask the match</h2>
     <p>AI finds the statistic. The scorebook supplies the answer.</p>
     <Voice enabled={live && !busy} edit={edit} />

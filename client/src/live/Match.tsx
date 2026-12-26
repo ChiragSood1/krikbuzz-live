@@ -1,3 +1,4 @@
+import { Away, Insights } from './Insights'
 import { Digests } from "../ai/Digests"
 import { Ask } from "../ai/Ask"
 import { useCommentary } from '../ai/useCommentary'
@@ -35,7 +36,11 @@ export function Match({ session, signIn }: { session: Session | null; signIn: ()
     target ? <>Need <b>{runsNeeded}</b> {runsNeeded === 1 ? 'run' : 'runs'} from <b>{ballsRemaining}</b> {ballsRemaining === 1 ? 'ball' : 'balls'}</> :
     <><b>{ballsRemaining}</b> {ballsRemaining === 1 ? 'ball' : 'balls'} remaining</>
   return <div data-cursor={s.seq} data-game={gameId} data-innings={s.innings}>
-    <section className="match" aria-label="Live match">
+    <nav className="match-nav" aria-label="Match sections">
+      <a href="#live">Live</a><a href="#card">Scorecard</a><a href="#chat">Chat</a>
+      <a href="#ranks">Ranks</a><a href="#ask">Ask</a>
+    </nav>
+    <section id="live" tabIndex={-1} className="match" aria-label="Live match">
       <div className="stadium">
         <div className="meta small">
           {light}
@@ -49,7 +54,7 @@ export function Match({ session, signIn }: { session: Session | null; signIn: ()
           </div>
           <div className="score">
             <div className="small">{result ? 'Result' : s.innings === 1 ? '1st innings' : '2nd innings'}</div>
-            <strong aria-live="polite" aria-atomic="true">{runs}<span>/</span>{wickets}</strong>
+            <strong key={runs+"-"+wickets} aria-live="polite" aria-atomic="true">{runs}<span>/</span>{wickets}</strong>
             <div className="metrics"><span><b>{overs}</b> Ov</span><span>CRR <b>{rate(runRate)}</b></span></div>
           </div>
           <div className="team">
@@ -71,6 +76,8 @@ export function Match({ session, signIn }: { session: Session | null; signIn: ()
       {stored === false ? 'Storage unavailable' : stored && shell ? 'Offline scorecard ready' : 'Offline copy unavailable'}
       {' · #'}{s.seq}
     </p>
+    <Away balls={balls} name={name} live={status === 'Live'} seq={s.seq}/>
+    <div className="centre">
     <PredictionPanel key={session?.user.id ?? 'guest'} session={session} signIn={signIn}
       target={s.nextPrediction} game={gameId} live={status === 'Live'} events={events} />
     <div className="columns">
@@ -80,7 +87,9 @@ export function Match({ session, signIn }: { session: Session | null; signIn: ()
     <div className="features">
       <Chat key={session?.user.id ?? "guest"} token={session?.token} signIn={signIn} live={status === "Live"} events={events} />
       <Ask live={status === "Live"} />
+      <Insights balls={recent} name={name}/>
       <Digests live={status === "Live"} name={name} />
+    </div>
     </div>
   </div>
 }

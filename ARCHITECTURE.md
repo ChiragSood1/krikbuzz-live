@@ -189,3 +189,5 @@ Offline shell uses hashed release assets and normal worker activation. IndexedDB
 Voice uses tap-only browser recognition and editable input. Simulated denial and retry passed in Chrome. Speech may be processed by the browser provider.
 
 Innings summaries use unique jobs per game and innings. Three leased attempts select verified IDs in three groups. The hosted budget defaults to ten calls per UTC day. Six queue tests passed including one-ball chase and invalid response retry.
+
+While away uses a separate visible cursor and groups the captured range by game and innings. Momentum compares successive blocks of six attempts. Added wicket evidence, navigation and last-pick feedback. The packaged suite passed 22 tests after separating voice and answer announcements. A signed-in fan returned across innings at 865–871 and inspected the wicket-free key play.

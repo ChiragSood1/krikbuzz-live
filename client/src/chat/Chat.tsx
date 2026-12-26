@@ -7,7 +7,7 @@ export type FanProps = { live: boolean; events: EventTarget; token?: string; sig
 export function Chat({ live, events, token, signIn }: FanProps) {
   const [draft, write] = useState('')
   const { messages, error, retry, busy, notice, send } = useChat(events, live, token)
-  return <section className="feature chat" aria-label="Fan chat">
+  return <section className="feature chat" id="chat" aria-label="Fan chat">
     <h2>Fan chat</h2>
     {error ? <p>{error} <button onClick={retry}>Retry chat</button></p>
       : !messages.length && <p>No messages yet.</p>}

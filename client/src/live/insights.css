@@ -1,0 +1,23 @@
+.match-nav { display:flex; justify-content:space-around; border-bottom:1px solid var(--line); margin-bottom:12px }
+.match-nav a { padding:14px 3px; font-size:13px; color:#cbdae4; text-decoration:none; font-weight:650 }
+.match-nav a:last-child, .match-nav a:hover { color:var(--lime) }
+.away { border-left:3px solid #64dbed; max-height:420px; overflow:auto }
+.trends summary,.away summary { color:#80e1f1; min-height:44px }
+.track { display:inline-block; width:50%; margin:0 8px; background:#233644; border-radius:4px }
+.track i { display:block; height:9px; border-radius:4px; background:var(--lime) }
+.score strong {font-variant-numeric:tabular-nums}
+@media(prefers-reduced-motion:no-preference){
+  .score strong { animation:scoreflash .45s ease-out }
+  @keyframes scoreflash {from{color:var(--lime); transform:translateY(2px)}}
+}
+@media(min-width:890px){
+  .centre { display:grid; grid-template-columns:minmax(0,1.45fr) minmax(0,1fr); gap:18px; align-items:start }
+  .centre > .features,.centre > .columns { display:contents }
+  .centre > .features > * { grid-column:2 }
+  .centre .players,.centre .feed,.centre .trends { grid-column:1 }
+  .centre .players {grid-row:1}
+  .centre .feed {grid-row:2}
+  .centre .trends {grid-row:3 / span 2}
+  .centre #chat {grid-row:3}
+  .centre #ask {grid-row:4}
+}
