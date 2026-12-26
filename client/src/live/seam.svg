@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 300">
+ <defs>
+  <radialGradient id="leather" cx=".33" cy=".21" r=".83">
+   <stop stop-color="#ff8271"/><stop offset=".32" stop-color="#fa403e"/><stop offset=".72" stop-color="#c00e30"/><stop offset=".94" stop-color="#780c2b"/><stop offset="1" stop-color="#a62641"/>
+  </radialGradient>
+  <pattern id="dots" width="4" height="4" patternUnits="userSpaceOnUse"><circle r=".8" cx="2" cy="2" fill="#42132a"/></pattern>
+  <clipPath id="round"><circle r="103"/></clipPath>
+  <path id="thread" d="M-110 0Q0 74 110 0"/>
+ </defs>
+ <g fill="none" stroke="#617fc8" opacity=".42">
+  <circle cx="426" cy="150" r="139"/><circle cx="426" cy="150" r="174"/><circle cx="426" cy="150" r="212"/>
+  <path d="M28 294L620 22M72 308L620 56M0 274L610 -6M164 300L620 92"/>
+ </g>
+ <g fill="#708ffd"><path d="M106 249l258-139-27 43z M212 255l130-74-24 29z"/><circle cx="260" cy="97" r="4"/><circle cx="559" cy="192" r="5"/></g>
+ <path d="M108 275L360 136l-2 29z" fill="#f94350"/>
+ <g transform="translate(426 150) rotate(-49)" clip-path="url(#round)">
+  <circle r="103" fill="url(#leather)"/><circle r="103" fill="url(#dots)" opacity=".28"/>
+  <g stroke="#690824" fill="none">
+   <use href="#thread" stroke-width="10"/><use href="#thread" stroke="#ff8870" stroke-width="4"/>
+   <g stroke-dasharray="5 3" stroke-width="2.5" stroke="#ffecd4">
+    <use href="#thread" y="-16"/><use href="#thread" y="-11"/><use href="#thread" y="-6"/>
+    <use href="#thread" y="6"/><use href="#thread" y="11"/><use href="#thread" y="16"/>
+   </g>
+  </g>
+ </g>
+</svg>

@@ -3,13 +3,31 @@ import { Digests } from "../ai/Digests"
 import { Ask } from "../ai/Ask"
 import { useCommentary } from '../ai/useCommentary'
 import { Chat } from "../chat/Chat"
-import { Crest } from './Crest'
+import { useEffect, useState } from 'react'
 import { Feed, Recent } from './Deliveries'
 import { Players, rate } from './Players'
 import { useMatch } from './useMatch'
 
 import type { Session } from '../auth/session'
 import { PredictionPanel } from '../prediction/PredictionPanel'
+
+function Tabs({ score }: { score: string }) {
+  const [active, set] = useState('live')
+  useEffect(() => {
+    const update = () => set(location.hash.slice(1) || 'live')
+    update()
+    window.addEventListener('hashchange', update)
+    return () => window.removeEventListener('hashchange', update)
+  }, [])
+  return <nav className="match-nav" aria-label="Match sections">
+    {['Live','Scorecard','Chat','Ranks','Ask'].map((label,i) => {
+      const id = ['live','card','chat','ranks','ask'][i]!
+      return <a key={id} href={'#'+id} aria-current={id === active ? 'location' : undefined}>
+        {label}{!i && <span>{score}</span>}
+      </a>
+    })}
+  </nav>
+}
 
 export function Match({ session, signIn }: { session: Session | null; signIn: () => void }) {
   const { view, events, status, stored, shell, retry } = useMatch()
@@ -36,30 +54,23 @@ export function Match({ session, signIn }: { session: Session | null; signIn: ()
     target ? <>Need <b>{runsNeeded}</b> {runsNeeded === 1 ? 'run' : 'runs'} from <b>{ballsRemaining}</b> {ballsRemaining === 1 ? 'ball' : 'balls'}</> :
     <><b>{ballsRemaining}</b> {ballsRemaining === 1 ? 'ball' : 'balls'} remaining</>
   return <div data-cursor={s.seq} data-game={gameId} data-innings={s.innings}>
-    <nav className="match-nav" aria-label="Match sections">
-      <a href="#live">Live</a><a href="#card">Scorecard</a><a href="#chat">Chat</a>
-      <a href="#ranks">Ranks</a><a href="#ask">Ask</a>
-    </nav>
+    <Tabs score={bat.id+' '+runs+'/'+wickets}/>
     <section id="live" tabIndex={-1} className="match" aria-label="Live match">
-      <div className="stadium">
+      <div className="pitch">
         <div className="meta small">
-          {light}
-          <span>Game {gameId}</span><span>{oversPerInnings} overs</span><span>Simulated</span>
+          {light}<span>Game {gameId}</span><span>{oversPerInnings} overs</span><span>Simulated</span>
         </div>
         <div className="sides">
           <div className="team">
-            <Crest team={bat.id} />
             <h2>{bat.name}</h2>
-            <span className="batting">{result ? 'Innings over' : 'Batting'}</span>
+            <span>{result ? 'Result' : s.innings === 1 ? '1st innings' : '2nd innings'}</span>
           </div>
           <div className="score">
-            <div className="small">{result ? 'Result' : s.innings === 1 ? '1st innings' : '2nd innings'}</div>
             <strong key={runs+"-"+wickets} aria-live="polite" aria-atomic="true">{runs}<span>/</span>{wickets}</strong>
             <div className="metrics"><span><b>{overs}</b> Ov</span><span>CRR <b>{rate(runRate)}</b></span></div>
           </div>
-          <div className="team">
-            <Crest team={field.id} />
-            <h2>{field.name}</h2>
+          <div className="team opponent">
+            <h2>vs {field.name}</h2>
             <span>{target ? opening.runs + '/' + opening.wickets + ' (' + opening.overs + ')' : 'Yet to bat'}</span>
           </div>
         </div>
@@ -83,11 +94,12 @@ export function Match({ session, signIn }: { session: Session | null; signIn: ()
     <div className="columns">
       <Players key={gameId} snapshot={s} name={name} />
       <Feed commentary={commentary} balls={recent} name={name} />
+      <Insights balls={recent} name={name}/>
     </div>
     <div className="features">
       <Chat key={session?.user.id ?? "guest"} token={session?.token} signIn={signIn} live={status === "Live"} events={events} />
       <Ask live={status === "Live"} />
-      <Insights balls={recent} name={name}/>
+
       <Digests live={status === "Live"} name={name} />
     </div>
     </div>

@@ -211,3 +211,5 @@ The earlier 1B proxy is withdrawn. [Cloudflare retired it on November 20](https:
 Added opt-in Cloudflare inference, durable interactive quotas and TLS deployment configuration. Verified 75 server tests and local Caddy validation. Hosted quality and costs need staging.
 
 Restored fan JWTs via a scoped HttpOnly Strict cookie and same-origin custom header. Protected actions still require Bearer. Added account and IP throttling and isolated questions per match after a 429 regression. Verified 76 backend tests and browser refresh and logout.
+
+Applied UI UX Pro Max sports typography and accessibility guidance to an original editorial match layout. Checked seven Chrome widths, 22 browser tests and adjusted ball artwork behind narrow scores.

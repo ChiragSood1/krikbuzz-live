@@ -82,7 +82,10 @@ export function App() {
       <header><div className="wrap top">
         <h1>
           <svg viewBox="0 0 40 40" aria-hidden="true">
-            <path d="M10 10h5L9 36H4zm9 0h5l-6 26h-5zm9 0h5l-6 26h-5zM12 4h10l-1 4H11zm12 0h10l-1 4H23z" />
+            <g transform="rotate(-45 20 20)">
+              <circle cx="20" cy="20" r="18" fill="#eb253c"/>
+              <path fill="none" stroke="white" strokeWidth="2" strokeDasharray="3 2" d="M2 17q18 9 36 0M2 22q18 9 36 0"/>
+            </g>
           </svg>
           Krikbuzz&nbsp;<span>Live</span>
         </h1>

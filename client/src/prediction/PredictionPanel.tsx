@@ -44,9 +44,9 @@ export function PredictionPanel(props: Props) {
   const settled = history.filter(p => p.status === 'SETTLED')
   const ready = board && key(board.nextPrediction) === key(target)
   const votes = ready ? board.community.reduce((n, v) => n + v.count, 0) : 0
-  return <div className="features">
+  return <div className="features rail">
     <section className="feature" aria-label="Predictions">
-      <h2>Predict the over</h2>
+      <h2><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="13" r="9"/><circle cx="11" cy="13" r="5"/><path d="M11 13 22 2m-4 0v4h4"/></svg>Predict the over</h2>
       {settled[0] && <p aria-live="polite">Last pick · Game {settled[0].gameId} · I{settled[0].innings} O{settled[0].over}
         {' · '}{settled[0].actualRuns} runs · <b>+{settled[0].points} pts</b></p>}
       {target ? <p>Game {target.gameId} · Innings {target.innings} · Over {target.over} · Runs including extras</p>
