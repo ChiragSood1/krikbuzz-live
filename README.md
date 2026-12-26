@@ -2,6 +2,8 @@
 
 India AI Open 2026 · Full Stack Developer · Build
 
+[Vercel deployment decision and local rehearsal](VERCEL.md) · Public launch pending quota and hosted checks.
+
 Krikbuzz opens directly into a [live simulated match](http://127.0.0.1:8080/). Watch as a guest, inspect player figures and explore the latest deliveries. The scoreboard recovers from disconnects over native WebSockets. Predict the next over and follow the game leaderboard. Read fan chat or sign in to post with moderation enabled. [Configure AI](#chat-and-model-setup) for commentary and Ask the Match. [Architecture and restart behavior](ARCHITECTURE.md)
 
 ## Release status · 26 December 2026
@@ -320,3 +322,4 @@ Submit `{"innings":1,"over":3,"bucket":"6-10"}` to `POST /api/matches/demo/predi
 | Group 3 | Codex · Chrome exposed duplicate sections on game rollover. Reproduced two player sections in the controlled test, gave siblings distinct React keys and passed all 28 packaged checks. | Local verification | Public checks pending |
 | Vercel prep | Codex · Split Spring into a web profile and a private worker. A PostgreSQL tick claim rolls back with its delivery. Tested six contenders, two Docker workers, two web replicas and 50 simultaneous score sockets. Side updates use committed versions for demo. | Local verification | Public checks pending |
 | Vercel prep | Codex · Added opt-in Workers AI Granite with model allowlisting and request tests. The default model is unchanged. Live provider quality, usage and compatibility still require a private trial. | Local verification | Public checks pending |
+| Vercel prep | Codex · Prepared the root Container configuration and private worker Compose file. Rehearsed worker and web shutdown separately. No hosted deployment or provider calls were made. | Local verification | Public checks pending |

@@ -1,0 +1,25 @@
+# Local rehearsal only. Combine with compose.yaml and compose.worker.yaml.
+services:
+  worker:
+    depends_on:
+      db:
+        condition: service_healthy
+  app:
+    environment:
+      SPRING_PROFILES_ACTIVE: vercel
+      SESSION_SECURE: "false"
+    ports: !override ["127.0.0.1:18083:8080"]
+    depends_on:
+      worker:
+        condition: service_healthy
+  second:
+    extends:
+      file: compose.yaml
+      service: app
+    environment:
+      SPRING_PROFILES_ACTIVE: vercel
+      SESSION_SECURE: "false"
+    ports: !override ["127.0.0.1:18084:8080"]
+    depends_on:
+      worker:
+        condition: service_healthy

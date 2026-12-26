@@ -279,3 +279,13 @@ Chrome exposed duplicate sections on game rollover. Reproduced two player sectio
 Split Spring into a web profile and a private worker. A PostgreSQL tick claim rolls back with its delivery. Tested six contenders, two Docker workers, two web replicas and 50 simultaneous score sockets. Side updates use committed versions for demo.
 
 Added opt-in Workers AI Granite with model allowlisting and request tests. The default model is unchanged. Live provider quality, usage and compatibility still require a private trial.
+
+## Vercel split runtime
+
+See [VERCEL.md](VERCEL.md) for operational limits and exact credentials. The existing Dockerfile produces both roles. Only the private worker runs Flyway, scheduled simulation and background inference. It checks eligibility every 150 ms using the database clock. One conditional row update sets a 2.5-second deadline in the same transaction as scoring, settlements and durable jobs. A competing writer rechecks the deadline after the lock releases. A failed transaction releases its claim. Explicit admin simulation remains separately authorized and serialized.
+
+The public vercel profile uses 0–4 pooled connections per replica. Allow up to four times peak replicas plus five direct connections per worker, migrations and operational headroom. No connection belongs to a WebSocket. An active room polls committed sequence every 90 ms per replica, independently of viewer count. Each subscriber registers before reading a fixed high-water mark, replays through it and drains queued newer deliveries. React retries from a validated snapshot, never from a partial replay. Slow readers have bounded queues and reconnect independently.
+
+For demo, a 500 ms active-room poll watches board version, chat ID and transactional commentary/reaction counters. Changes refresh public data only. These optional events use no ball sequence. HTTP history hydrates reconnects. Polling adds database traffic but avoids session-scoped LISTEN on pooled connections. Additional matches would need independent side cursors. The single-process default retains its existing local event path.
+
+Prepared the root Container configuration and private worker Compose file. Rehearsed worker and web shutdown separately. No hosted deployment or provider calls were made.
