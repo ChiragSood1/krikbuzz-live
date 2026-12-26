@@ -21,9 +21,9 @@ public class MatchSimulator {
         return store.append(matchId, game -> DeliveryGenerator.select(game, ThreadLocalRandom.current()));
     }
 
-    @Scheduled(fixedDelay = 2500)
+    @Scheduled(fixedDelayString = "${krikbuzz.simulation.poll-ms:2500}")
     void tick() {
-        advance(DEMO);
+        store.appendIfDue(DEMO, game -> DeliveryGenerator.select(game, ThreadLocalRandom.current()));
     }
 
     @Configuration(proxyBeanMethods = false)

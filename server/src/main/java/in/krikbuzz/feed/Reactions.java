@@ -23,6 +23,8 @@ class Reactions {
     private final JdbcClient db;
     private final MatchHub hub;
     private final AttemptWindow limits;
+    @org.springframework.beans.factory.annotation.Value("${krikbuzz.remote-feed:false}")
+    private boolean remote;
 
     Reactions(JdbcClient db, MatchHub hub, AttemptWindow limits) {
         this.db = db;
@@ -50,12 +52,13 @@ class Reactions {
                 ON CONFLICT DO NOTHING
                 """).params(UUID.fromString(jwt.getSubject()),choice.kind,id,choice.game,choice.seq).update();
         if (n==0) throw new ResponseStatusException(HttpStatus.CONFLICT);
-        dirty.add(new Key(id,choice.game));
+        if (!remote) dirty.add(new Key(id,choice.game));
         return Map.of("accepted",true);
     }
 
     @PostConstruct
     void start() {
+        if (remote) return;
         worker.scheduleWithFixedDelay(() -> {
             for (var key : Set.copyOf(dirty)) {
                 dirty.remove(key);

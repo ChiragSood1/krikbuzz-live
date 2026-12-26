@@ -75,7 +75,7 @@ public class CommentaryStore {
         if (changed == 1) events.publishEvent(new Line(ball.matchId(),ball.seq(),status,line));
     }
 
-    List<Line> read(String match, Long since) {
+    public List<Line> read(String match, Long since) {
         return db.sql("""
                 SELECT match_id,seq,status,line FROM krikbuzz.commentary WHERE match_id=?
                 """ + (since == null ? " ORDER BY seq DESC LIMIT 100" : " AND seq>? ORDER BY seq LIMIT 100"))

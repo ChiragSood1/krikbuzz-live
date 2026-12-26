@@ -45,8 +45,12 @@ class Digest {
                 """).params(d.matchId(),d.gameId(),d.innings(),d.seq()).update();
     }
 
+    @Value("${krikbuzz.background-ai:true}")
+    private boolean background;
+
     @PostConstruct
     void start() {
+        if (!background) return;
         if (limit>0) timer.scheduleWithFixedDelay(() -> {
             try { process("demo",limit); }
             catch (RuntimeException e) {

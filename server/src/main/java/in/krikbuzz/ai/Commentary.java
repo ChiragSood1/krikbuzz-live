@@ -48,8 +48,12 @@ class Commentary {
         return new History(budget > 0 && (local || store.withinBudget(budget)), store.read(id, since));
     }
 
+    @Value("${krikbuzz.background-ai:true}")
+    private boolean background;
+
     @PostConstruct
     void start() {
+        if (!background) return;
         if (budget > 0) timer.scheduleWithFixedDelay(() -> {
             try {
                 if (local || store.withinBudget(budget)) process("demo", budget);

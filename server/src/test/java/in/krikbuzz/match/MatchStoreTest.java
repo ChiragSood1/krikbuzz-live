@@ -40,6 +40,29 @@ class MatchStoreTest {
     }
 
     @Test
+    void onlyOneWorkerClaimsEachDueTickAndFailureReleasesIt() throws Exception {
+        assertThatThrownBy(() -> store.appendIfDue(id, game -> { throw new IllegalStateException(); }))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(store.cursor(id)).isZero();
+        try (var pool = Executors.newFixedThreadPool(6)) {
+            var start = new CountDownLatch(1);
+            var attempts = new ArrayList<java.util.concurrent.Future<Boolean>>();
+            for (int i=0;i<6;i++) attempts.add(pool.submit(() -> {
+                start.await();
+                return store.appendIfDue(id, game -> new Outcome(BAT,1));
+            }));
+            start.countDown();
+            int winners = 0;
+            for (var attempt : attempts) if (attempt.get(5,TimeUnit.SECONDS)) winners++;
+            assertThat(winners).isOne();
+        }
+        assertThat(store.cursor(id)).isOne();
+        jdbc.update("UPDATE krikbuzz.match_streams SET tick_due=now() WHERE id=?",id);
+        assertThat(store.appendIfDue(id,game -> new Outcome(WIDE,0))).isTrue();
+        assertThat(store.cursor(id)).isEqualTo(2);
+    }
+
+    @Test
     void committedHistoryRebuildsEveryEventAcrossGamesAndInternalPages() {
         var random = new Random(90210);
         var committed = new ArrayList<Delivery>();

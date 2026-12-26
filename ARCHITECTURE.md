@@ -275,3 +275,5 @@ One 585-byte example at 100,000 sockets every 2.5 seconds uses 23.4 MB/s before 
 Documented the tested single-instance release, rollout limits and proposed scaling. Verified local links, both benchmark files, clean clone and passing GitHub Actions for dfbb07c.
 
 Chrome exposed duplicate sections on game rollover. Reproduced two player sections in the controlled test, gave siblings distinct React keys and passed all 28 packaged checks.
+
+Split Spring into a web profile and a private worker. A PostgreSQL tick claim rolls back with its delivery. Tested six contenders, two Docker workers, two web replicas and 50 simultaneous score sockets. Side updates use committed versions for demo.

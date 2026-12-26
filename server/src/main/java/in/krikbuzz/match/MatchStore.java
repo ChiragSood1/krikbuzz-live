@@ -59,6 +59,18 @@ public class MatchStore {
         return snapshot(id);
     }
 
+    /** Concurrent workers can race for a tick. PostgreSQL rechecks the predicate after waiting. */
+    @Transactional
+    public boolean appendIfDue(String id, Function<Scorecard, Outcome> select) {
+        int claimed = db.sql("""
+                UPDATE krikbuzz.match_streams SET tick_due=clock_timestamp()+interval '2500 milliseconds'
+                WHERE id=? AND (tick_due IS NULL OR tick_due<=clock_timestamp())
+                """).param(id).update();
+        if (claimed == 0) return false;
+        append(id, select);
+        return true;
+    }
+
     @Transactional
     public Delivery append(String id, Function<Scorecard, Outcome> select) {
         MatchSnapshot previous = lock(id);

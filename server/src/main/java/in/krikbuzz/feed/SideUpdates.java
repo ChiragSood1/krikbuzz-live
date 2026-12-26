@@ -12,6 +12,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionalEventListener;
 
 @Component
+@org.springframework.context.annotation.Profile("!vercel")
 class SideUpdates {
     private final MatchHub hub;
     private final Leaderboard board;
