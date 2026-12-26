@@ -10,7 +10,7 @@ import tools.jackson.databind.JsonNode;
 
 @Service
 public class AiService {
-    public enum Work { MODERATION, COMMENTARY, QUESTION }
+    public enum Work { MODERATION, COMMENTARY, QUESTION, SUMMARY }
 
     private final LanguageModel provider;
     private final EnumMap<Work, ThreadPoolExecutor> workers = new EnumMap<>(Work.class);

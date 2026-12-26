@@ -36,6 +36,25 @@ class CommentaryTest {
         db.update("DELETE FROM krikbuzz.match_streams WHERE id=?",id);
     }
 
+    @Autowired Digest digest;
+
+    @Test
+    void oneBallChaseRetriesInvalidSelectionAndSavesOnlyOnce() throws Exception {
+        for (int n=0;n<10;n++) store.append(id,g -> new Outcome(Outcome.Kind.BOWLED,0));
+        var end=store.append(id,g -> new Outcome(Outcome.Kind.WIDE,0));
+        digest.queue(end);
+        when(model.generate(anyString(),any())).thenReturn(json.readTree("{}"),
+                json.readTree("{\"finish\":\"A\",\"impact\":\"A\",\"rhythm\":\"B\"}"));
+        digest.process(id,Integer.MAX_VALUE);
+        assertThat(digest.read(id).getFirst().highlights()).isEmpty();
+        db.update("UPDATE krikbuzz.digests SET due=now() WHERE match_id=?",id);
+        for (int n=0;n<3;n++) digest.process(id,Integer.MAX_VALUE);
+        assertThat(digest.read(id)).hasSize(2);
+        assertThat(digest.read(id).getFirst().highlights()).hasSize(3)
+                .allMatch(f -> f.ball().seq()==11);
+        verify(model,times(3)).generate(anyString(),any());
+    }
+
     void append() { store.append(id,game -> new Outcome(Outcome.Kind.NO_BALL,6)); }
     void expire() { db.update("UPDATE krikbuzz.commentary SET due=now() WHERE match_id=?",id); }
 

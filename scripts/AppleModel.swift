@@ -19,7 +19,12 @@ struct Request: Decodable {
         let input = try JSONSerialization.jsonObject(with: Data(request.input.utf8)) as? [String: Any]
         let root: DynamicGenerationSchema
         var prompt = request.input
-        if let balls = input?["balls"] as? [String: Any] {
+        if input?["highlights"] != nil {
+            let choice = DynamicGenerationSchema(name: "Choice", anyOf: ["A", "B"])
+            root = .init(name: "Digest", properties: ["finish","impact","rhythm"].map {
+                .init(name: $0, schema: choice)
+            })
+        } else if let balls = input?["balls"] as? [String: Any] {
             let style = DynamicGenerationSchema(name: "Style", anyOf: ["ACTION", "SCORE", "CONTEXT"])
             root = .init(name: "Commentary", properties: balls.keys.sorted().map {
                 .init(name: $0, schema: style)

@@ -1,3 +1,4 @@
+import { Digests } from "../ai/Digests"
 import { Ask } from "../ai/Ask"
 import { useCommentary } from '../ai/useCommentary'
 import { Chat } from "../chat/Chat"
@@ -79,6 +80,7 @@ export function Match({ session, signIn }: { session: Session | null; signIn: ()
     <div className="features">
       <Chat key={session?.user.id ?? "guest"} token={session?.token} signIn={signIn} live={status === "Live"} events={events} />
       <Ask live={status === "Live"} />
+      <Digests live={status === "Live"} name={name} />
     </div>
   </div>
 }
