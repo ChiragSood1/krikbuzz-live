@@ -277,3 +277,5 @@ Documented the tested single-instance release, rollout limits and proposed scali
 Chrome exposed duplicate sections on game rollover. Reproduced two player sections in the controlled test, gave siblings distinct React keys and passed all 28 packaged checks.
 
 Split Spring into a web profile and a private worker. A PostgreSQL tick claim rolls back with its delivery. Tested six contenders, two Docker workers, two web replicas and 50 simultaneous score sockets. Side updates use committed versions for demo.
+
+Added opt-in Workers AI Granite with model allowlisting and request tests. The default model is unchanged. Live provider quality, usage and compatibility still require a private trial.
