@@ -52,7 +52,7 @@ export function Account({ session, setSession, mode, setMode }: Props) {
         <>
           <div className="identity">
             <span>{session.user.role === 'admin' ? 'Admin' : 'Fan'} · Signed in</span>
-            <h2>{session.user.name}</h2>
+            <h2>{session.user.role==='fan' ? <a href="#profile">{session.user.name}</a> : session.user.name}</h2>
           </div>
           <button type="button" ref={action} onClick={logout}>Sign out</button>
           {logoutError && <span className="expired" role="alert">Reconnect to sign out</span>}

@@ -15,3 +15,10 @@
 .victory .crowd { background:#e6f8ef; border-color:#057658; }
 .victory b { color:#075e47; }
 @media(prefers-reduced-motion:no-preference) { .victory { animation:enter .3s ease-out; } }
+.identity a { color:var(--action); text-underline-offset:4px; }
+.medal { display:flex; align-items:center; gap:10px; padding:10px 0; border-top:1px solid var(--line); }
+.medal svg { width:36px; flex:none; color:#68778d; }
+.medal[data-earned=true] svg { color:var(--action); }
+.medal p { margin:0; font-size:12px; }
+#profile { order:2; }
+@media(prefers-reduced-motion:no-preference) { #profile [aria-live]:not(:empty) {animation:enter .3s ease-out} }

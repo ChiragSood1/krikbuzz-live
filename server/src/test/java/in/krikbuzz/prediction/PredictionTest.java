@@ -92,6 +92,25 @@ class PredictionTest {
         }
     }
 
+    @Autowired Achievements badges;
+
+    @Test
+    void awardsArePersistentAndSeparateFromPoints() {
+        assertThat(badges.evaluate(id,fan)).allMatch(b -> b.unlockedAt()==null);
+        for (int over=1;over<=5;over++) {
+            predictions.submit(id,fan,1L,1,over,"0-5");
+            for (int i=0;i<5;i++) predictions.submit(id,user("Other"),1L,1,over,"11+");
+            dots(6);
+        }
+        var earned=badges.evaluate(id,fan);
+        assertThat(earned).filteredOn(b -> b.unlockedAt()!=null).extracting(Achievements.Badge::code)
+                .containsExactly("First innings","Sharp shooter","Cricket oracle","Against the odds","Crowd breaker");
+        assertThat(badges.evaluate(id,fan)).isEqualTo(earned);
+        assertThat(board.read(id,fan).personal().points()).isEqualTo(50);
+        dots(30);
+        assertThat(badges.evaluate(id,fan).get(4).unlockedAt()).isNotNull();
+    }
+
     UUID fan;
 
     @BeforeEach
