@@ -71,6 +71,15 @@ public class PredictionService {
                 WHERE match_id = ? AND game_id = ? AND innings = ? AND over_no = ? AND status = 'PENDING'
                 """).params(runs, ball.seq(), Scoring.points("0-5", runs), Scoring.points("6-10", runs),
                         Scoring.points("11+", runs), ball.matchId(), ball.gameId(), ball.innings(), ball.over()).update();
+        // The same stream lock excludes all late votes from the first attempt onwards.
+        if (settled > 0) db.sql("""
+                UPDATE krikbuzz.predictions p SET low_votes=lo,mid_votes=mid,high_votes=hi,
+                    crowd_win=coalesce(points=10 AND lo+mid+hi>=5
+                        AND bucket<>krikbuzz.crowd_favourite(lo,mid,hi),false)
+                FROM krikbuzz.locked_votes v
+                WHERE (p.match_id,p.game_id,p.innings,p.over_no)=(v.match_id,v.game_id,v.innings,v.over_no)
+                AND p.match_id=? AND p.game_id=? AND p.innings=? AND p.over_no=? AND p.resolved_seq=?
+                """).params(ball.matchId(),ball.gameId(),ball.innings(),ball.over(),ball.seq()).update();
         if (ball.inningsComplete()) {
             db.sql("""
                     UPDATE krikbuzz.predictions SET status = 'VOID', resolved_seq = ?

@@ -78,6 +78,20 @@ class PredictionTest {
         assertThat(board.read(id, second).rankings()).isEmpty();
         assertThat(board.read(id, second).history()).hasSize(3);
     }
+    @Test
+    void crowdNeedsFiveAndUniqueIncorrectFavourite() {
+        for (int over=1;over<=3;over++) {
+            predictions.submit(id,fan,1L,1,over,"0-5");
+            for (int i=0;i<(over==1 ? 3 : 4);i++)
+                predictions.submit(id,user("Fan"+i),1L,1,over,over==2 && i<2 ? "11+" : "6-10");
+            dots(6);
+            var pick=board.read(id,fan).history().getFirst();
+            assertThat(pick.points()).isEqualTo(10);
+            assertThat(pick.crowdWin()).isEqualTo(over==3);
+            if (over==3) assertThat(pick.votes()).containsExactly(1,4,0);
+        }
+    }
+
     UUID fan;
 
     @BeforeEach

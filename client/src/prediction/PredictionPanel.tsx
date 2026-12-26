@@ -5,6 +5,22 @@ import { key, usePredictions } from './usePredictions'
 import type { Props, Pick, Row } from './usePredictions'
 import './features.css'
 
+function Crowd({ pick }: { pick: Pick }) {
+  const votes = pick.votes ?? []
+  const total = votes.reduce((sum, count) => sum + count, 0)
+  const highest = Math.max(...votes)
+  const labels = ['0-5','6-10','11+']
+  const favourite = votes.filter(n => n === highest).length === 1 ? labels[votes.indexOf(highest)] : null
+  const correct = votes[pick.actualRuns! <= 5 ? 0 : pick.actualRuns! <= 10 ? 1 : 2] ?? 0
+  return <div className="crowd">
+    <b>{pick.crowdWin ? 'You beat the crowd' : 'Beat the crowd'}</b>
+    <p>{total < 5 ? total+' of 5 fans needed for a crowd result' :
+      !favourite ? 'Tied vote · No crowd winner' :
+      'Crowd pick '+favourite+' · '+Math.round(correct*1000/total)/10+'% predicted correctly'}</p>
+    {total > 0 && <small>{votes.map((count,i) => labels[i]+': '+count).join(' · ')} votes</small>}
+  </div>
+}
+
 function PredictionResult({ pick }: { pick: Pick }) {
   const [balls, setBalls] = useState<Ball[]>()
   const [error, fail] = useState(false)
@@ -14,6 +30,7 @@ function PredictionResult({ pick }: { pick: Pick }) {
     api<Ball[]>('/overs/' + key(pick).replaceAll('-', '/')).then(setBalls).catch(() => fail(true))
   }}>
     <summary>Game {pick.gameId} · I{pick.innings} O{pick.over} · {pick.bucket} → {pick.actualRuns} runs · +{pick.points}</summary>
+    <Crowd pick={pick}/>
     <p>{pick.points === 10 ? 'Exact bucket' : pick.points === 3 ? 'Adjacent bucket' : 'Opposite bucket'} · {error
       ? 'Unable to load deliveries. Reopen to retry.' : balls?.map(b => b.wicketType ? 'W' :
         b.outcome.kind === 'BAT' ? b.runs : b.runs + ' ' + b.outcome.kind.toLowerCase()).join(' + ') ?? 'Loading…'}</p>
@@ -49,6 +66,9 @@ export function PredictionPanel(props: Props) {
       <h2><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="13" r="9"/><circle cx="11" cy="13" r="5"/><path d="M11 13 22 2m-4 0v4h4"/></svg>Predict the over</h2>
       {settled[0] && <p aria-live="polite">Last pick · Game {settled[0].gameId} · I{settled[0].innings} O{settled[0].over}
         {' · '}{settled[0].actualRuns} runs · <b>+{settled[0].points} pts</b></p>}
+      {settled[0]?.crowdWin && <div key={key(settled[0])} className="victory" aria-live="polite">
+        <Crowd pick={settled[0]}/>
+      </div>}
       {target ? <p>Game {target.gameId} · Innings {target.innings} · Over {target.over} · Runs including extras</p>
         : <p>Locked until the next game.</p>}
       {!live && <p>Predictions paused while reconnecting.</p>}

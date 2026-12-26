@@ -10,3 +10,8 @@
 .choices button { flex: 1; padding: 6px; }
 .choices [aria-pressed=true] { border-color: var(--action); color: var(--action); }
 .choices small { display: block; margin-top: 3px; }
+.crowd { padding:12px; background:#eef4ff; border-left:3px solid var(--action); }
+.crowd b { text-transform:uppercase; letter-spacing:.04em; }
+.victory .crowd { background:#e6f8ef; border-color:#057658; }
+.victory b { color:#075e47; }
+@media(prefers-reduced-motion:no-preference) { .victory { animation:enter .3s ease-out; } }

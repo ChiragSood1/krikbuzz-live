@@ -213,3 +213,5 @@ Added opt-in Cloudflare inference, durable interactive quotas and TLS deployment
 Restored fan JWTs via a scoped HttpOnly Strict cookie and same-origin custom header. Protected actions still require Bearer. Added account and IP throttling and isolated questions per match after a 429 regression. Verified 76 backend tests and browser refresh and logout.
 
 Applied UI UX Pro Max sports typography and accessibility guidance to an original editorial match layout. Checked seven Chrome widths, 22 browser tests and adjusted ball artwork behind narrow scores.
+
+The stream lock freezes entries on the first attempt. Settlement stores the tally and one crowd result per immutable pick. Five voters and a unique wrong plurality are required. Prediction and restart suites passed.

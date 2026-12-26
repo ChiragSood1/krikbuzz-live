@@ -13,7 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class Leaderboard {
     public record Pick(long gameId, int innings, int over, String bucket, String status, Integer actualRuns,
-                       Integer points, Instant createdAt, long createdSeq, Long resolvedSeq) {}
+                       Integer points, Instant createdAt, long createdSeq, Long resolvedSeq, List<Integer> votes, boolean crowdWin) {}
     public record Row(UUID userId, String name, int rank, int points, int predictions, int settled, int correct,
                       Double accuracy, int streak, int bestStreak, Integer movement) {}
     public record Vote(String bucket, int count, double percentage) {}
@@ -66,7 +66,8 @@ public class Leaderboard {
         return new Pick(r.getLong("game_id"), r.getInt("innings"), r.getInt("over_no"),
                 r.getString("bucket"), r.getString("status"), r.getObject("actual_runs", Integer.class),
                 r.getObject("points", Integer.class), r.getTimestamp("created_at").toInstant(),
-                r.getLong("created_seq"), r.getObject("resolved_seq", Long.class));
+                r.getLong("created_seq"), r.getObject("resolved_seq", Long.class),
+                List.of(r.getInt("low_votes"),r.getInt("mid_votes"),r.getInt("high_votes")),r.getBoolean("crowd_win"));
     }
 
     private List<Vote> distribution(String id, PredictionTarget target) {

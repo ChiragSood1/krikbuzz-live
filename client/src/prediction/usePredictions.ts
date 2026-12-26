@@ -8,6 +8,7 @@ export type Props = {
   session: Session | null; signIn: () => void
 }
 export type Pick = Target & {
+  votes: number[]; crowdWin: boolean
   bucket: string; points: number | null; actualRuns: number | null; status: 'PENDING' | 'SETTLED' | 'VOID'
 }
 export type Row = {
