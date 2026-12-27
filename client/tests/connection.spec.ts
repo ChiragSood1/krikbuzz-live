@@ -18,7 +18,7 @@ test('a failed check can be retried with the keyboard', async ({ page }) => {
     await page.keyboard.press('Tab')
     if (await page.evaluate(() => document.activeElement?.textContent === 'Retry')) break
   }
-  await expect(page.getByRole('button', { name: 'Retry' })).toBeFocused()
+  await expect(page.getByRole('button', { name: 'Retry', exact: true })).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(page.getByRole('status')).toHaveText('API connected')
 })
@@ -49,5 +49,5 @@ test('a pending check times out and enables retry', async ({ page }) => {
   await expect(page.getByRole('status')).toHaveText('Checking API…')
   await expect(page.getByRole('button', { name: 'Check again' })).toBeDisabled()
   await expect(page.getByRole('status')).toHaveText('API unavailable', { timeout: 8000 })
-  await expect(page.getByRole('button', { name: 'Retry' })).toBeEnabled()
+  await expect(page.getByRole('button', { name: 'Retry', exact: true })).toBeEnabled()
 })
