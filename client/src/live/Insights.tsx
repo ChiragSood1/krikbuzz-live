@@ -39,14 +39,24 @@ export function Away({balls,name,seq,live}:Props & {seq:number;live:boolean}) {
   const [opened, open] = useState(false)
   const [missed, show] = useState<Ball[]>([])
   const [error, fail] = useState(false)
+  // A cold offline visit may have a saved score but no previous live socket.
+  const visibleCursor = useRef<number | undefined>(undefined)
   const returning = useRef(true)
   const request = useRef(0)
   useEffect(() => {
-    if (!live || document.hidden) { returning.current = true; return }
+    if (document.hidden) { returning.current = true; return }
+    if (!live) {
+      visibleCursor.current ??= seq
+      returning.current = true
+      return
+    }
+    const baseline = visibleCursor.current
+    visibleCursor.current = seq
     const capture = returning.current
     returning.current = false
     const ticket = capture ? ++request.current : request.current
-    void markVisible(seq).then(async previous => {
+    void markVisible(seq).then(async stored => {
+      const previous = stored ?? baseline
       if (!capture || previous === undefined || previous >= seq) return
       const source = balls[0] && balls[0].seq <= previous+1 ? balls :
         (await api<{balls:Ball[]}>('/balls?since='+previous)).balls

@@ -50,6 +50,22 @@ test('cold offline scorecard resumes from the sealed cursor', async ({ page, con
   console.log('offline replay',since,end)
 })
 
+test('an offline score saved before the first socket opens still anchors the recap', async ({page,context,request})=>{
+  await page.routeWebSocket('**/ws?*', () => {})
+  await page.goto('/')
+  await expect(page.locator('[data-offline-ready=true]')).toBeVisible()
+  const cursor=Number(await page.locator('[data-cursor]').getAttribute('data-cursor'))
+  await context.setOffline(true)
+  await page.close()
+  const restored=await context.newPage()
+  await restored.goto('/')
+  await expect(restored.locator('[data-cursor]')).toHaveAttribute('data-cursor',String(cursor))
+  await expect.poll(async()=> (await (await request.get('/api/matches/demo')).json()).seq,
+    {timeout:10000}).toBeGreaterThan(cursor)
+  await context.setOffline(false)
+  await expect(restored.getByRole('region',{name:'While you were away'})).toBeVisible({timeout:10000})
+})
+
 test('storage denial leaves live match usable', async ({page}) => {
   await page.addInitScript(() => Object.defineProperty(window, 'indexedDB', {get(){throw Error('Denied')}}))
   await page.goto('/')
