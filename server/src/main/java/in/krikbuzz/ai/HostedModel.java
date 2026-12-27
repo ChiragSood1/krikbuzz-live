@@ -24,6 +24,8 @@ final class HostedModel implements LanguageModel {
         this.settings = settings;
     }
 
+    boolean enabled() { return settings.enabled(); }
+
     Map<String,Object> payload(String instruction, Object data) {
         var body = new HashMap<String,Object>();
         body.put("model", settings.model);

@@ -31,8 +31,8 @@ public class AiService {
         Future<JsonNode> task = null;
         try {
             task = workers.get(job).submit(() -> {
-                if (provider instanceof HostedModel && !budget.admit(job)) {
-                    throw new IllegalStateException("Daily AI allowance reached");
+                if (provider instanceof HostedModel hosted && (!hosted.enabled() || !budget.admit(job))) {
+                    throw new IllegalStateException("Hosted AI disabled or daily allowance reached");
                 }
                 return provider.generate(instruction, data);
             });

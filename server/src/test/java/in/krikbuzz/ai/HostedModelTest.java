@@ -19,6 +19,19 @@ class HostedModelTest {
                 .containsEntry("reasoning_effort","low");
     }
 
+    @Test void missingKeyDoesNotSpendTheInteractiveAllowance() {
+        var settings = new HostedSettings("groq","","openai/gpt-oss-20b","","","");
+        var budget = org.mockito.Mockito.mock(InteractiveBudget.class);
+        var service = new AiService(new HostedModel(new JsonMapper(), settings), budget);
+        try {
+            assertThatThrownBy(() -> service.request(AiService.Work.MODERATION, "test", "test"))
+                    .isInstanceOf(org.springframework.web.server.ResponseStatusException.class);
+            org.mockito.Mockito.verifyNoInteractions(budget);
+        } finally {
+            service.stop();
+        }
+    }
+
     @Test void graniteIsOptIn() {
         String model = "@cf/ibm-granite/granite-4.0-h-micro";
         var settings = new HostedSettings("cloudflare","","","a".repeat(32),"",model);
