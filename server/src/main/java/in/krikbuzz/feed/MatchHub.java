@@ -167,9 +167,11 @@ final class MatchHub extends TextWebSocketHandler implements SubProtocolCapable 
         }
 
         void update(String id) {
-            if (store.cursor(id) <= cursor) return;
-            var latest = store.snapshot(id);
-            var page = store.page(id, cursor, latest.seq());
+            var update = store.tail(id, cursor);
+            if (update.isEmpty()) return;
+            var latest = update.get().snapshot();
+            var page = latest.seq() == cursor + 1 ? List.of(update.get().last())
+                    : store.page(id, cursor, latest.seq());
             if (page.isEmpty()) throw new IllegalStateException("Missing committed delivery");
             for (var ball : page) {
                 if (ball.seq() != cursor + 1) throw new IllegalStateException("Gap in committed feed");

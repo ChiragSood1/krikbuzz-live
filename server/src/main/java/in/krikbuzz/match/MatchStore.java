@@ -43,6 +43,21 @@ public class MatchStore {
         return MatchSimulator.DEMO.equals(id) ? WankhedeReplay.start(1) : CricketEngine.demo();
     }
 
+    public record Tail(MatchSnapshot snapshot, Delivery last) {}
+
+    /** The common one-ball update needs just one database trip, including the score.
+     * A slow room still pages the missing interval up to this same committed boundary. */
+    public java.util.Optional<Tail> tail(String id, long since) {
+        return db.sql("""
+                SELECT s.seq, g.card, d.payload FROM krikbuzz.match_streams s
+                JOIN krikbuzz.games g ON g.match_id=s.id AND g.game_id=s.game_id
+                JOIN krikbuzz.deliveries d ON d.match_id=s.id AND d.seq=s.seq
+                WHERE s.id=? AND s.seq>?
+                """).params(id, since).query((row, i) -> new Tail(
+                MatchSnapshot.of(id, row.getLong("seq"), json.readValue(row.getString("card"), Scorecard.class)),
+                json.readValue(row.getString("payload"), Delivery.class))).optional();
+    }
+
     public long cursor(String id) {
         return db.sql("SELECT seq FROM krikbuzz.match_streams WHERE id = ?")
                 .param(id).query(Long.class).optional().orElseThrow(MatchStore::notFound);
@@ -71,13 +86,17 @@ public class MatchStore {
                 WHERE id=? AND (tick_due IS NULL OR tick_due<=clock_timestamp())
                 """).param(id).update();
         if (claimed == 0) return false;
-        append(id, select);
+        // The successful UPDATE already holds the stream lock until commit.
+        appendLocked(id, snapshot(id), select);
         return true;
     }
 
     @Transactional
     public Delivery append(String id, Function<Scorecard, Outcome> select) {
-        MatchSnapshot previous = lock(id);
+        return appendLocked(id, lock(id), select);
+    }
+
+    private Delivery appendLocked(String id, MatchSnapshot previous, Function<Scorecard, Outcome> select) {
         // Let any pre-upgrade simulated game finish before changing the format.
         Scorecard game = MatchSimulator.DEMO.equals(id) && previous.game().result() != null
                 ? WankhedeReplay.start(previous.game().gameId() + 1) : CricketEngine.ready(previous.game());
@@ -95,12 +114,19 @@ public class MatchStore {
                 """).params(id, ball.gameId(), seq, seq, json.writeValueAsString(play.game())).update();
         if (changed != 1) throw new IllegalStateException("Game cursor mismatch");
 
-        db.sql("""
-                INSERT INTO krikbuzz.deliveries (match_id, seq, game_id, innings, over_no, payload)
-                VALUES (?, ?, ?, ?, ?, CAST(? AS jsonb))
+        // One round trip for the immutable attempt, its commentary job and the cursor.
+        int advanced = db.sql("""
+                WITH ball AS (
+                    INSERT INTO krikbuzz.deliveries (match_id, seq, game_id, innings, over_no, payload)
+                    VALUES (?, ?, ?, ?, ?, CAST(? AS jsonb))
+                    RETURNING match_id, seq, game_id
+                ), queued AS (
+                    INSERT INTO krikbuzz.commentary(match_id,seq) SELECT match_id,seq FROM ball
+                )
+                UPDATE krikbuzz.match_streams s SET seq=b.seq, game_id=b.game_id FROM ball b
+                WHERE s.id=b.match_id AND s.seq=b.seq-1
                 """).params(id, seq, ball.gameId(), ball.innings(), ball.over(), json.writeValueAsString(ball)).update();
-        db.sql("UPDATE krikbuzz.match_streams SET seq = ?, game_id = ? WHERE id = ?")
-                .params(seq, ball.gameId(), id).update();
+        if (advanced != 1) throw new IllegalStateException("Stream cursor mismatch");
         // Synchronous observers may add writes to this same transaction.
         events.publishEvent(ball);
         return ball;

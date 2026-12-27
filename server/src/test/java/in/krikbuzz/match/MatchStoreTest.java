@@ -40,6 +40,22 @@ class MatchStoreTest {
     }
 
     @Test
+    void tailPairsOnlyCommittedBallsWithTheMatchingCardAndQueue() {
+        assertThat(store.tail(id, 0)).isEmpty();
+        var first = store.append(id, g -> new Outcome(WIDE, 0));
+        transactions.executeWithoutResult(tx -> {
+            store.append(id, g -> new Outcome(BAT, 6));
+            tx.setRollbackOnly();
+        });
+        var tail = store.tail(id, 0).orElseThrow();
+        assertThat(tail.last()).isEqualTo(first);
+        assertThat(tail.snapshot()).isEqualTo(store.snapshot(id));
+        assertThat(store.tail(id, first.seq())).isEmpty();
+        assertThat(jdbc.queryForList("SELECT seq FROM krikbuzz.commentary WHERE match_id=?", Long.class, id))
+                .containsExactly(first.seq());
+    }
+
+    @Test
     void onlyOneWorkerClaimsEachDueTickAndFailureReleasesIt() throws Exception {
         assertThatThrownBy(() -> store.appendIfDue(id, game -> { throw new IllegalStateException(); }))
                 .isInstanceOf(IllegalStateException.class);

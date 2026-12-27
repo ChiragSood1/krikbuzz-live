@@ -3,10 +3,8 @@ package in.krikbuzz.ai;
 import java.util.List;
 import in.krikbuzz.match.Delivery;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.context.event.EventListener;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
-import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -22,13 +20,6 @@ public class CommentaryStore {
         this.db = db;
         this.json = json;
         this.events = events;
-    }
-
-    @EventListener
-    @Transactional(propagation = Propagation.MANDATORY)
-    public void queue(Delivery ball) {
-        db.sql("INSERT INTO krikbuzz.commentary(match_id,seq) VALUES (?,?)")
-                .params(ball.matchId(), ball.seq()).update();
     }
 
     boolean withinBudget(int limit) {
