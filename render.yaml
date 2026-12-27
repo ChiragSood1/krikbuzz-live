@@ -1,0 +1,49 @@
+services:
+  - type: web
+    name: krikbuzz-live
+    runtime: docker
+    region: singapore
+    plan: free
+    branch: main
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: PORT
+        value: "8080"
+      - key: SPRING_PROFILES_ACTIVE
+        value: render
+      - key: SESSION_SECURE
+        value: "true"
+      - key: JAVA_TOOL_OPTIONS
+        value: "-XX:MaxRAMPercentage=55.0 -XX:InitialRAMPercentage=20.0 -XX:+UseSerialGC -XX:MaxMetaspaceSize=128m -Xss256k -Djdk.virtualThreadScheduler.parallelism=2"
+      - key: DB_URL
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: AI_PROVIDER
+        value: groq
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_MODEL
+        value: openai/gpt-oss-20b
+      - key: GROQ_COMMENTARY_MODEL
+        value: qwen/qwen3.8-27b
+      - key: GROQ_SUMMARY_MODEL
+        value: openai/gpt-oss-120b
+      - key: GROQ_MODERATION_MODEL
+        value: qwen/qwen3.8-27b
+      - key: GROQ_QUESTION_MODEL
+        value: qwen/qwen3.8-27b
+      - key: COMMENTARY_REQUESTS_PER_DAY
+        value: "90"
+      - key: SUMMARY_REQUESTS_PER_DAY
+        value: "15"
+      - key: MODERATION_REQUESTS_PER_DAY
+        value: "80"
+      - key: QUESTION_REQUESTS_PER_DAY
+        value: "80"
