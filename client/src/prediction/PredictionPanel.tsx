@@ -1,4 +1,4 @@
-import { Chat } from '../chat/Chat'
+import type { Page } from '../live/Navigation'
 import { Battle } from './Battle'
 import { Profile } from './Profile'
 import { useState } from 'react'
@@ -48,14 +48,14 @@ function Leaderboard({ rows }: { rows: Row[] }) {
   if (!rows.length) return <p>No predictions in this game yet.</p>
   return <ol aria-label="Live rankings">{rows.map(row => <li key={row.userId}>
     <details>
-      <summary>#{row.rank} {row.name} {row.movement ? (row.movement > 0 ? '↑' : '↓') + Math.abs(row.movement) : ''}
+      <summary><span className="rank-place">#{row.rank}</span> {row.name} {row.movement ? (row.movement > 0 ? '↑' : '↓') + Math.abs(row.movement) : ''}
         <b> {row.points} pts</b></summary>
       <p>{row.predictions} made · {row.settled} settled · {row.correct} correct · {row.accuracy ?? '–'}% accuracy · Streak {row.streak}</p>
     </details>
   </li>)}</ol>
 }
 
-export function PredictionPanel(props: Props & {page:string}) {
+export function PredictionPanel(props: Props & {page:Page}) {
   const { target, live, session, signIn } = props
   const { board, busy, error, reload, notice, submit } = usePredictions(props)
   const history = board?.history ?? []
@@ -64,11 +64,36 @@ export function PredictionPanel(props: Props & {page:string}) {
   const ready = board && key(board.nextPrediction) === key(target)
   const votes = ready ? board.community.reduce((n, v) => n + v.count, 0) : 0
   const [choice,choose] = useState<{over:string;bucket:string}>()
-  const ranks = props.page==='ranks'
   const bucket = selected?.bucket ?? (choice?.over===key(target) ? choice?.bucket : undefined)
   const blocked = busy || !live || !!selected || !!error || !ready || !target
+  const profile = session?.user.role==='fan' && board ?
+    <Profile session={session} live={live}
+      activity={[props.game,key(history[0]??null),history[0]?.status,board.personal?.settled].join(':')}/> : null
+
+  // Keep the badge listener mounted as predictions settle on other pages.
+  const account = <div className="single view" hidden={props.page!=='profile'}>
+    {profile || (session?.user.role!=='fan'
+      ? <section className="feature"><h2>Fan profile</h2><button onClick={signIn}>Sign in to view your profile</button></section>
+      : <p>{live ? error || 'Loading profile…' : 'Reconnect to load profile'}</p>)}
+  </div>
   return <>
-    <section className="feature picks" id="predict" aria-label="Predictions">
+    {account}
+    {props.page==='ranks' && <div className="single view">
+    <section className="feature community" id="ranks" aria-label="Leaderboard">
+      <h2>Leaderboard <span className="mono">Game {props.game}</span></h2>
+      {board?.personal && <PersonalStats row={board.personal} />}
+      {board ? <Leaderboard rows={board.rankings} /> : <p>{live ? error || 'Loading standings…' : 'Reconnect for standings'}</p>}
+      {board && board.participants > 50 && <p>Top 50 of {board.participants} fans</p>}
+      {session && <details><summary>My recent predictions</summary>
+        {!history.length && <p>No picks yet.</p>}
+        {history.map(p => p.status === 'SETTLED' ? <PredictionResult key={key(p)} pick={p} /> :
+          <p key={key(p)}>Game {p.gameId} · I{p.innings} O{p.over} · {p.bucket} · {p.status === 'VOID' ? 'Void — over never started' : 'Pending'}</p>)}
+      </details>}
+    </section>
+      {!board?.participants && <a className="accent" href="#predict">Make a prediction →</a>}
+    </div>}
+    {props.page==='predict' && <div className="columns view">
+    <section className="feature picks left" id="predict" aria-label="Predictions">
       <div className="bar mono"><span>{target ? 'NEXT OVER · I'+target.innings+' O'+target.over : 'PREDICTIONS CLOSED'}</span>
         {board?.personal && <span className="accent">{board.personal.points} pts · {board.personal.accuracy ?? '–'}% · {board.personal.streak}W</span>}</div>
       <h2>How many runs will the next over produce?</h2>
@@ -98,27 +123,10 @@ export function PredictionPanel(props: Props & {page:string}) {
         <p key={key(p)}>Locked · I{p.innings} O{p.over} · {p.bucket} runs</p>)}
       {settled[0] && <PredictionResult key={key(settled[0])} pick={settled[0]} />}
     </section>
-    <div className="feature community" id="community">
-      <div className="bar">
-        <div className="segments"><a href="#chat" aria-current={!ranks?'location':undefined}>Fan Chat</a>
-          <a href="#ranks" aria-current={ranks?'location':undefined}>Leaderboard</a></div>
-        {board?.personal && <span className="mono accent">You: #{board.personal.rank}</span>}
-      </div>
-      <div hidden={ranks}><Chat token={session?.token} signIn={signIn} live={live} events={props.events}/></div>
-      <section hidden={!ranks} id="ranks" aria-label="Leaderboard">
-      <h2>Leaderboard · Game {props.game}</h2>
-      {board?.personal && <PersonalStats row={board.personal} />}
-      {board ? <Leaderboard rows={board.rankings} /> : <p>{live ? error || 'Loading standings…' : 'Reconnect for standings'}</p>}
-      {board && board.participants > 50 && <p>Top 50 of {board.participants} fans</p>}
-      {session && <details><summary>My recent predictions</summary>
-        {!history.length && <p>No picks yet.</p>}
-        {history.map(p => p.status === 'SETTLED' ? <PredictionResult key={key(p)} pick={p} /> :
-          <p key={key(p)}>Game {p.gameId} · I{p.innings} O{p.over} · {p.bucket} · {p.status === 'VOID' ? 'Void — over never started' : 'Pending'}</p>)}
-      </details>}
-    </section>
-    </div>
+    <div className="right">
     {board?.sides && <Battle key={props.game} board={board} props={props} reload={reload}/>}
-    {session?.user.role==='fan'  && board && <Profile session={session} live={live}
-      activity={[props.game,key(history[0]??null),history[0]?.status,board.personal?.settled].join(':')}/>}
+      <a className="bar standings-link" href="#ranks">Leaderboard <span>{board?.personal ? 'Your rank #'+board.personal.rank : 'View standings'} →</span></a>
+    </div>
+    </div>}
   </>
 }

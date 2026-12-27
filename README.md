@@ -10,7 +10,7 @@ Krikbuzz opens directly into a [live simulated match](http://127.0.0.1:8080/). W
 
 **Local release candidate.** No public service is running. See the [release runbook](RELEASE.md) for hosted model sizing, HTTPS, credentials and cost. Without a model the feed, predictions, reactions and statistics work. Moderation fails closed, questions are unavailable and AI work remains queued.
 
-![A live chase, first-innings score and fan predictions from the local simulator](docs/live.png)
+![Live match and play-by-play from the local simulator](docs/live.png)
 
 [Phone screenshot](docs/mobile.png) · [Personal recap](docs/recap.png) · [Concept D navigation and design](docs/concept-d.md)
 
@@ -18,7 +18,7 @@ Krikbuzz opens directly into a [live simulated match](http://127.0.0.1:8080/). W
 
 Java 21, Spring Boot, Spring Security, PostgreSQL and Flyway serve one React and TypeScript application. A native WebSocket carries committed deliveries. IndexedDB and a versioned service worker keep the scorecard available offline. [Architecture, data model and scaling](ARCHITECTURE.md)
 
-- Tap a ball, filter wickets or boundaries, explore milestones and inspect each over. Use Live to return to the scoreboard. On phones, Box opens the scorecard and Chat includes rankings.
+- Tap a ball, filter wickets or boundaries, explore milestones and inspect each over. Use Live to return to the scoreboard. On phones, Box opens the scorecard and Ranks opens the leaderboard. Switch views without reloading. Open Live chat on any view, minimize it to track unread messages or close it to a small icon.
 - Predict an over to join the leaderboard. Beat the Crowd needs at least five picks, a unique incorrect favourite and your exact pick. Crowd wins add no points. A tie has no winner.
 - Tap the signed-in name for seven achievement badges. Recognition occurs on profile sync. Match King needs five fans with settled entries. Support locks on the first choice each game. Fan Battle compares exact picks divided by all settled picks of each supporting group.
 - React once per delivery, up to 30 times per minute. Totals are shared and motion can be disabled. Commentary uses shared model-selected phrasing when enabled. Four optional labelled styles reformat facts locally and consume no extra inference.
@@ -331,3 +331,4 @@ Submit `{"innings":1,"over":3,"bucket":"6-10"}` to `POST /api/matches/demo/predi
 | Vercel prep | Codex · Prepared the root Container configuration and private worker Compose file. Rehearsed worker and web shutdown separately. No hosted deployment or provider calls were made. | Local verification | Public checks pending |
 | Concept D | Codex · Integrated the two approved Concept D references with existing live data and one socket. Used UI UX Pro Max for focus and shared navigation. Verified 82 Java tests, 28 updated browser regressions and responsive checks. No hosted AI trial. | Local verification | Public checks pending |
 | Concept D | Codex · Compared Chrome captures against the approved references and refined spacing, mobile history and chart evidence. AI Key shares the summary query. The final packaged suite passed 31 browser tests. Local socket tests delivered 7500 of 7500 receipts. | Local verification | Public checks pending |
+| SPA | Codex · Hash navigation switches between Live, Scorecard, Predictions, Leaderboard and Profile. The match subscription and floating chat stay mounted across views so navigation preserves the socket and unsent messages. All 32 packaged Chrome tests passed, including history, draft retention and keyboard controls. | Local verification | Public checks pending |

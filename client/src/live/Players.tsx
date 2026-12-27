@@ -5,7 +5,7 @@ export const rate = (value: number | null) => value === null ? '–' : value.toF
 const overs = (balls: number) => Math.floor(balls / 6) + '.' + balls % 6
 
 export function Players({ snapshot: s, name }: { snapshot: Snapshot; name: (id: string) => string }) {
-  const [full, expand] = useState(false)
+  const [full, expand] = useState(true)
   const [first, showFirst] = useState(false)
   const showOpening = full && first && s.innings === 2
   const innings = showOpening ? s.game.innings[0]! : s.game.innings.at(-1)!
@@ -22,7 +22,7 @@ export function Players({ snapshot: s, name }: { snapshot: Snapshot; name: (id: 
     <div className="bar">
       <h2>{full || s.game.result ? 'Scorecard' : 'Crease & Bowling'}</h2>
       <button className="toggle" aria-expanded={full} onClick={() => { expand(!full); showFirst(false) }}>
-        {full ? 'Back to live' : 'Full scorecard'} <span aria-hidden="true">{full ? '↑' : '→'}</span>
+        {full ? 'Current players' : 'Full scorecard'} <span aria-hidden="true">{full ? '↑' : '→'}</span>
       </button>
     </div>
     {full && s.innings === 2 && <div className="innings">

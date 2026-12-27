@@ -19,7 +19,7 @@
   --inset:24px; --safe:env(safe-area-inset-bottom,0px);
   background:var(--paper); color:var(--ink); font:400 14px/20px var(--body);
   -webkit-font-smoothing:antialiased; font-variant-numeric:tabular-nums;
-  scroll-padding-block:76px 24px;
+  scroll-padding-block:76px 84px;
 }
 * {box-sizing:border-box; min-width:0}
 body,h1,h2,h3,p,ol {margin:0}
@@ -74,13 +74,13 @@ main.wrap {padding-block:var(--inset)}
 .feature,.players,.feed,.warning,.loading {padding:var(--inset);border-radius:16px;border:1px solid var(--line);background:var(--low);overflow-wrap:anywhere}
 .warning {padding-block:8px;border-color:var(--live)}
 .storage,footer section {justify-content:center;text-align:center;color:var(--muted)}
-footer {padding-bottom:24px}
+footer {padding-bottom:84px}
 @media(max-width:1100px) {
   .topbar .segments a {padding-inline:10px}
   .identity h2 {max-width:86px}
 }
 @media(max-width:1023px) {
-  :root {--inset:16px;scroll-padding-bottom:calc(84px + var(--safe))}
+  :root {--inset:16px;scroll-padding-bottom:calc(136px + var(--safe))}
   .wrap {max-width:700px}
   .wide,.segments.top {display:none!important}
   .narrow {display:inline!important}
@@ -100,13 +100,8 @@ footer {padding-bottom:24px}
     padding:0 max(16px,env(safe-area-inset-left)) var(--safe) max(16px,env(safe-area-inset-right))}
   .dock a {display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;height:63px;color:var(--muted);font:500 12px/16px var(--body)}
   .dock [aria-current] {color:var(--action)}
-  footer {padding-bottom:calc(84px + var(--safe))}
-  .columns,.left,.right {display:contents}
-  .hub:not([data-page=live]) :is(.feed,#ask,.extras-panel),
-  .hub:not([data-page=card]) :is(.players,.trends),
-  .hub:not([data-page=predict],[data-page=profile]) :is(.picks,[aria-label="Fan battle"],#profile),
-  .hub:not([data-page=chat],[data-page=ranks]) .community {display:none}
-  .extras-panel {order:2}
+  footer {padding-bottom:calc(136px + var(--safe))}
+  .columns {display:flex;flex-direction:column}
   .storage {order:3}
 }
 @media(max-width:365px) {
@@ -121,4 +116,39 @@ footer {padding-bottom:24px}
 @font-face {
   font-family:'Material Symbols Outlined';font-style:normal;font-weight:100 700;font-display:block;
   src:url('./fonts/symbols.woff2') format('woff2');
+}
+
+
+.live-head,.single {display:grid;gap:16px}
+.single {width:min(100%,800px);margin-inline:auto}
+.ticker,.standings-link {padding:14px 20px;background:var(--low);border:1px solid var(--line);border-radius:16px}
+.ticker {flex-wrap:wrap;gap:4px 12px}
+.ticker .dot {margin-right:6px}
+.hub:is([data-page=ranks],[data-page=profile]) {max-width:800px;margin:auto}
+.players th small {display:block;font-weight:400;color:#a8b2c6}
+.players .partnership,.players .extras {color:var(--muted);font-size:13px}
+.players .partnership strong {color:var(--ink)}
+.players .extras {border-top:1px solid var(--line);padding-top:12px}
+.innings button {padding-block:7px}
+#ranks h2 {display:flex;justify-content:space-between;align-items:center;gap:8px}
+#ranks li summary {display:flex;align-items:center;gap:10px}
+#ranks li summary b {flex:none;margin-left:auto}
+#ranks li summary::after {content:'＋';font-size:13px}
+#ranks li details[open] summary::after {content:'−'}
+#ranks li details p {margin-top:8px}
+#ranks .rank-place {color:var(--muted);font:600 13px var(--mono);min-width:32px}
+#ranks li:first-child .rank-place {color:var(--gold)}
+.ticker b {font:700 18px var(--head);margin-inline:6px}
+.ticker>span:last-child,.standings-link span {color:var(--action);font-size:13px}
+.view {align-items:start;animation:enter .2s ease-out}
+.view .left,.view .right {width:100%}
+.single .feature {width:100%}
+#ranks ol {max-height:none}
+#ranks li {padding-block:8px}
+#ranks li+li {border-top:1px solid var(--line)}
+#ranks li summary {font-size:15px}
+#ranks li b {color:var(--ink)}
+@media(max-width:1023px) {
+  .ticker {padding:10px 16px}
+  .ticker>span:last-child {margin-left:auto}
 }

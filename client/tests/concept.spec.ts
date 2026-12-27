@@ -15,15 +15,15 @@ test('responsive navigation shares one connection, preserves input and fits ever
     await page.setViewportSize({width,height:width===844 ? 390 : 884})
     const mobile=width<1024
     const nav=mobile?'.dock':'.top'
-    const paths=mobile?['card','predict','chat','live']:['card','predict','ranks','live']
+    const paths=['card','predict','ranks','live']
     for(const path of paths) {
       const link=page.locator(nav+' a[href="#'+path+'"]')
       await link.focus()
       await page.keyboard.press('Enter')
-      await expect(link).toHaveAttribute('aria-current','location')
+      await expect(link).toHaveAttribute('aria-current','page')
       await expect(page.locator('#'+path)).toBeVisible()
       if(mobile) {
-        await expect(page.locator('.segments.switch a[href="#'+path+'"]')).toHaveAttribute('aria-current','location')
+        await expect(page.locator('.segments.switch a[href="#'+path+'"]')).toHaveAttribute('aria-current','page')
         await expect(page.locator('.dock')).toBeInViewport()
       }
       expect(await page.evaluate(()=>document.documentElement.scrollWidth),width+' '+path).toBe(width)
@@ -36,7 +36,7 @@ test('responsive navigation shares one connection, preserves input and fits ever
   }
   await page.setViewportSize({width:390,height:884})
   await page.locator('.switch a[href="#card"]').click()
-  await expect(page.locator('.dock a[href="#card"]')).toHaveAttribute('aria-current','location')
+  await expect(page.locator('.dock a[href="#card"]')).toHaveAttribute('aria-current','page')
   await page.getByRole('button',{name:/Match Analytics/}).click()
   await expect(page.getByText('Wicket timeline',{exact:true})).toBeVisible()
   expect(connections).toBe(1)
@@ -47,8 +47,14 @@ test('the scoreboard and panels match the approved layout geometry',async({page}
   await page.goto('/')
   await expect(page.locator('[data-connection=Live]')).toBeVisible()
   await page.evaluate(()=>document.fonts.ready)
-  for (const [selector,width] of [['.match',1232],['.players',712],['.trends',504]] as const)
+  expect((await page.locator('.match').boundingBox())?.width).toBe(1232)
+  await expect(page.locator('.players')).toBeHidden()
+  await page.locator('.top a[href="#card"]').click()
+  await expect(page.locator('.players')).toBeVisible()
+  for (const [selector,width] of [['.players',712],['.trends',504]] as const)
     expect((await page.locator(selector).boundingBox())?.width).toBe(width)
+  await page.locator('.top a[href="#live"]').click()
+  await expect(page.locator('.match')).toBeVisible()
   await page.setViewportSize({width:390,height:884})
   expect((await page.locator('.match').boundingBox())?.width).toBe(358)
   await expect(page.locator('.segments.switch')).toBeVisible()
