@@ -45,7 +45,7 @@ final class MatchHub extends TextWebSocketHandler implements SubProtocolCapable 
 
     @PostConstruct
     void start() {
-        dispatcher.scheduleWithFixedDelay(this::poll, 0, 50, TimeUnit.MILLISECONDS);
+        dispatcher.scheduleWithFixedDelay(this::poll, 0, 90, TimeUnit.MILLISECONDS);
     }
 
     private final AtomicBoolean scheduled = new AtomicBoolean();
