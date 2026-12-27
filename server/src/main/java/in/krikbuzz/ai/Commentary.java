@@ -17,10 +17,9 @@ import org.springframework.web.server.ResponseStatusException;
 @RestController
 class Commentary {
     private static final String PROMPT = """
-            Write cricket commentary by selecting one phrasing per delivery. Return a JSON object
-            with exactly the supplied b-sequence keys and one string per key. Choose ACTION to
-            lead with a striking outcome, SCORE to lead with the updated total, or CONTEXT to
-            highlight a chase or the over. Vary the focus. Never write free text.
+            Return flat JSON. Copy every input key exactly. For each ball choose ONE literal value:
+            ACTION for decisive shots, SCORE for totals, CONTEXT for chase pressure.
+            Example {"b1":"ACTION"}. No wrapper. No prose.
             """;
     private final ScheduledExecutorService timer = Executors.newSingleThreadScheduledExecutor();
     private final CommentaryStore store;
@@ -77,7 +76,7 @@ class Commentary {
         }
         var lines = new LinkedHashMap<Long,String>();
         try {
-            var result = ai.request(AiService.Work.COMMENTARY, PROMPT, Map.of("balls", input));
+            var result = ai.request(AiService.Work.COMMENTARY, PROMPT, local ? Map.of("balls", input) : input);
             if (result.size() == jobs.size()) {
                 for (var j : jobs) {
                     var d = j.ball();
