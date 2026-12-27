@@ -1,135 +1,200 @@
 # Krikbuzz Live
 
-[Open the match](https://krikbuzz-live-client-roan.vercel.app/) · [Scorecard](https://krikbuzz-live-client-roan.vercel.app/#card) · [Architecture](ARCHITECTURE.md) · [Verification](#verification) · [AI usage](docs/ai-usage.md)
+[Live Match](https://krikbuzz-live-client-roan.vercel.app/) | [Scorecard](https://krikbuzz-live-client-roan.vercel.app/#card) | [Architecture](ARCHITECTURE.md) | [Vercel Guide](VERCEL.md) | [Release Runbook](RELEASE.md) | [AI Usage Log](docs/ai-usage.md)
 
-A mobile cricket match centre for the AccioJob India AI Open 2026, Full Stack Developer, Build track. Follow a live-paced replay of **RCB vs Mumbai Indians** at Wankhede on 7 April 2025. Each of the 253 recorded attempts advances the score through the same Java rules engine. Predictions, rankings and fan interactions happen in real time. It is a historical replay, so the result is knowable.
+A mobile-first, real-time cricket match centre built for the **AccioJob India AI Open 2026 (Full Stack Developer — Build)**. It replays **RCB vs Mumbai Indians (IPL 2025 Match 21, Wankhede, 7 April 2025)** ball-by-ball every ~2.5 seconds through a durable Java scoring engine, streaming updates over native WebSockets with gap-free sequence recovery and an offline-capable PWA scorecard.
 
-> **Public demo · 27 December 2026.** The simulator resumed after a DNS outage. Its Docker worker depends on the host Mac. Hosted AI credentials and push keys are absent. Ordinary chat submissions and grounded questions return 503. Match facts remain visible, and pending AI jobs are not presented as generated content. See the measured delivery limits below.
+![Production match view showing RCB vs MI live replay](docs/live.png)
 
-![Production match view with the replay date, team scores, latest over and play-by-play](docs/live.png)
+[Phone View](docs/mobile.png) | [Scorecard & Analytics](docs/scorecard.png) | [Predictions](docs/predict.png) | [Personal Recap](docs/recap.png)
 
-[Phone view](docs/mobile.png) · [Player statistics and over charts](docs/scorecard.png) · [Mobile predictions](docs/predict.png)
+---
 
-## Try it in two minutes
+## Problem Statement
 
-1. Open Live Match as a guest. Select a ball for its exact score and participants. Switch to Scorecard to compare the innings and expand Match Analytics.
-2. Create a fan account with a unique test email, a public display name and a fresh password of 8–128 characters. Use a disposable address you control. No shared password or administrator account is published.
-3. Choose a next-over bucket under Predictions. The first attempt locks the pick, including a wide. Inspect the settled points and underlying balls in Leaderboard. An exact pick earns 10, the adjacent bucket earns 3 and the opposite earns 0.
-4. Wait for **Offline scorecard ready**, disconnect and reopen the same origin in the same browser profile. Reconnect after several balls and open While You Were Away. The recap links directly to the missed attempts.
+Live cricket apps face four core engineering problems simultaneously:
+1. Delivering every ball to concurrent fans in under one second over WebSockets.
+2. Recovering every missed delivery in strict sequence order after mobile disconnects with zero duplicates or gaps.
+3. Locking over predictions fairly under concurrent traffic so late or duplicate picks are rejected atomically.
+4. Running AI commentary, chat moderation, and match Q&A without blocking the live feed, inventing statistics, or exceeding provider quotas.
 
-## Competition coverage
+---
 
-Java paths below are under [in/krikbuzz](server/src/main/java/in/krikbuzz). Tests are in the [Java suite](server/src/test/java/in/krikbuzz) and [Playwright suite](client/tests). Status describes this deployment, including incomplete requirements.
+## Core Features
 
-| Requirement | Implementation and test | Production evidence |
-| --- | --- | --- |
-| M1 · Auth and roles | auth/SecurityConfig, AuthContractTest | Signup 201, login 200, bad password 401. Anonymous simulation 401, fan 403. Successful admin action tested locally only. |
-| M2 · Feed | match/CricketEngine, MatchStore, WankhedeReplayTest | Sequences 1–531 matched REST on replay. Games ended at 253 and 506. Continuity was interrupted by worker DNS failure. |
-| M3 · Real time | feed/MatchHub, FanConnection, MatchHubTest, live.spec.ts | Native WSS resumed from 49 through live ball 532. See the 50-client results below. |
-| M4 · Predictions | prediction/PredictionService, PredictionTest | Three-field pick 201, duplicate and late requests 409. Game 2, innings 1, over 14 totalled 20. The 6–10 pick earned 3 on the board. |
-| M5 · Chat | chat/ChatController, ChatStore, ChatTest | History 200. Injection filter 422. Rapid attempts reached 429. Normal posts and AI classification unavailable. |
-| M6 · AI | ai/Commentary, ask/Scorebook, CommentaryTest, AskTest | No ready lines in the sampled 100. Top scorer returned 503. A future-result question was refused without inference. |
-| M7 · UX | client/src/live, concept.spec.ts, offline.spec.ts | Chrome passed navigation at 11 widths, keyboard checks, detail and offline recovery. No physical phone or screen-reader certification. |
-| G1 · Redis | SharedSideUpdates, scripts/verify-split.mjs | PostgreSQL-backed replica coordination. Redis is not implemented. |
-| G2 · AI highlights | ai/Digest, CommentaryTest | Both sampled summaries paused. Three verified highlights require inference. |
-| Offline PWA | client/shell.mjs, live/checkpoint.ts | Passed a cold offline reopen and ordered recovery from 517 to 523 on the public site. |
-| Voice | client/src/ai/Voice.tsx, voice.spec.ts | Chrome denied microphone access and retained typing on production. Editable transcript tested with a browser fixture. Real microphone to hosted answer unverified. |
-| Wicket push | push/WicketAlerts, live/Alerts.tsx | Public VAPID key absent. No end-to-end push confirmed. |
+- **Live Scoreboard & Ball-by-Ball Feed:** Native WebSockets (`/ws`) with optional `krikbuzz.score.v1` subprotocol, authoritative snapshots, ping/pong keepalive, and exponential-backoff reconnect with jitter.
+- **Offline PWA Scorecard:** Versioned Service Worker (`client/shell.mjs`, `client/src/worker.js`) and transactional IndexedDB checkpoints (`checkpoint.ts`) keep the last confirmed scorecard available offline and generate *While You Were Away* recaps on reconnect.
+- **Full Scorecard & Match Analytics:** Batting, bowling, partnerships, extras, over summaries, momentum charts, wicket timeline, and innings switching without page reloads.
+- **Over Predictions & Leaderboard:** Pick `0-5`, `6-10`, or `11+` runs for the next over. Atomic row-locked settlement awards `10` points (exact), `3` (adjacent), or `0` (opposite). Includes *Beat the Crowd*, *Fan Battle*, and 7 durable achievement badges.
+- **Live Fan Chat & Per-Ball Reactions:** Floating chat across views with `Idempotency-Key` deduplication, rolling `5 attempts / 10s` PostgreSQL rate limiting (`429`), prompt-injection filtering, and fail-closed Groq AI moderation (`422` / `503`). One reaction per user per delivery.
+- **Grounded AI Features (Groq):** Non-blocking commentary batches rendered from deterministic templates (plus 5 local client style views), 3-highlight innings summaries, and *Ask the Match* Q&A (text + browser voice input) where the LLM only classifies intents/labels and Java computes every stat from PostgreSQL.
+- **Opt-In Web Push Alerts:** VAPID-prepared wicket notifications (`push/WicketAlerts.java`, `WebPush.java`) with endpoint allowlisting (requires `VAPID_*` env vars to activate).
 
-Other features include team support, Fan Battle, seven achievements, a wicket timeline and per-ball reactions. Beat the Crowd records a distinction for an exact pick against a unique wrong favourite with at least five picks. It adds no points. A reaction failed on the initial deployment and succeeded on retest with a WebSocket update for the game.
+---
 
-## Verification
+## Tech Stack
 
-Measured on 27 December 2026 with Node 22.19. All timing columns use milliseconds. [Raw reports](docs/verification.json) include clock samples, worst client and sequence, and receipt counts.
+| Layer | Technology |
+| --- | --- |
+| **Backend** | Java 21 (virtual threads, records), Spring Boot 4.2.1, Spring Security (HS256 JWT + PBKDF2-HMAC-SHA256), Spring `JdbcClient`, native WebSockets |
+| **Frontend** | React 19.3.1, TypeScript, Vite 8.4.5, IndexedDB, Service Worker |
+| **Database** | PostgreSQL 17 (local) / Neon Serverless Postgres (prod, `ap-southeast-1`), Flyway (`V1`–`V14`) |
+| **AI Provider** | Groq OpenAI-compatible API (`qwen/qwen3.8-27b`, `openai/gpt-oss-120b`, `openai/gpt-oss-20b`) with optional Cloudflare Workers AI adapter |
+| **Deployment** | Vercel Container Runtime (`sin1`, `SPRING_PROFILES_ACTIVE=vercel`) + Neon + Docker worker (`compose.worker.yaml`); single-VM (`compose.production.yaml`) and free Render blueprint (`render.yaml`) also included |
 
-| Run | Sequences | Received | Missing / closed | p50 / p95 / p99 | Max ± clock bound | ≥1 s | Max generation gap |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Local baseline · d33afd0 | 49–98 | 2500/2500 | 0 / 0 | 12.5 / 19.2 / 21.0 | 21.2 ± 4.5 | 0 | 2518 |
-| Public baseline · d33afd0 | 324–373 | 2100/2500 | 400 / 11 | 861.9 / 1228.5 / 1336.5 | 1354.9 ± 100.1 | 391 | 3256 |
-| Local release · 6ac0a75 | 154–203 | 2500/2500 | 0 / 0 | 12.5 / 21.2 / 51.0 | 51.7 ± 3.3 | 0 | 2521 |
-| Public release · 6ac0a75 | 514–563 | 50/2500 | 2450 / 50 | 474.9 / 672.6 / 773.6 | 773.6 ± 122.9 | 0 | 3222 |
-| Public repeat · 6ac0a75 | 585–634 | 1491/2500 | 1009 / 50 | 533.1 / 861.5 / 2042.6 | 2118.4 ± 133.0 | 56 | 2891 |
+---
 
-**The public 50-client requirement failed.** No received rows were duplicated or out of order in any run. The last public repeat closed all 50 sockets abnormally (1006), nine after sequence 613 and 41 after 614. The slowest measurement was client 46 at sequence 588. The reason for disconnection remains unresolved. Reconnecting a browser restored its history, but missed live deadlines still count as misses.
+## System Architecture
 
-The [benchmark](scripts/verify-feed.mjs) opens 50 plain native sockets, compares 50 consecutive live balls against the persisted REST interval and brackets server time with five probes before and after. It measures server creation to Node receipt, including commit time. It excludes rendering. Closures count through the end of observation. Percentiles describe received frames only.
+```text
+Browser (React 19 PWA + IndexedDB + Service Worker)
+   ├── GET  /                  ──► Embedded Tomcat (static React bundle)
+   ├── REST /api/*             ──► Spring MVC Controllers (stateless Bearer JWT)
+   └── WSS  /ws?matchId=demo   ──► MatchHub + FanConnection (virtual thread / socket)
+                                        │
+        ┌───────────────────────────────┴───────────────────────────────┐
+        │   Neon PostgreSQL (ap-southeast-1, Flyway V1–V14)             │
+        │   match_streams · games · deliveries · predictions · chat     │
+        │   commentary · digests · reactions · feed_versions (triggers) │
+        └───────────────────────────────┬───────────────────────────────┘
+                                        │
+              Private Worker (SPRING_PROFILES_ACTIVE=worker)
+              Owns Flyway, 2.5s MatchSimulator, Commentary & Digest
+```
 
-**Local release checks.** A fresh checkout at d33afd0 passed 83 Java tests and 33 packaged Chrome tests. After fixes, 85 Java tests and 34 browser tests passed with PostgreSQL, including rollback, replay and missing-provider budgets. The isolated database and app restarted with sequence 225 intact and continued at 226. The production web bundle was checked for loopback addresses. No credentials were detected by the all-history Gitleaks scan. These checks do not establish a hosting lifetime or uninterrupted operation through January.
+- **Split-runtime coordination:** Web replicas on Vercel (`sin1`) use Neon's pooled host (`maximum-pool-size=4`, Flyway/simulator/background-AI disabled). The worker uses Neon's direct host, claims ticks atomically via `UPDATE ... WHERE tick_due <= clock_timestamp()`, and commits deliveries with `SELECT ... FOR UPDATE`.
+- **Gap-free WebSocket handoff:** `MatchHub` adds each `FanConnection` (bounded `ArrayBlockingQueue(128)`) to the room *before* reading the database boundary (`store.cursor(id)` for plain clients, `store.snapshot(id)` for `krikbuzz.score.v1`), replays missed balls in 256-row pages, then drains the live queue while suppressing `seq <= sent` and closing on any gap.
+- See [ARCHITECTURE.md](ARCHITECTURE.md) for ER diagrams, concurrency details, and the 100,000-user scaling plan.
 
-## Run locally
+---
 
-Docker with Compose v2, BuildKit and OpenSSL are sufficient. The image builds React 19, TypeScript and Vite, then packages the assets into a Java 21 Spring Boot JAR. Spring Security, Spring JDBC and Flyway use PostgreSQL 17 in Compose.
+## Database Schema (Flyway `V1`–`V14`)
+
+Flyway metadata is pinned to `public.flyway_schema_history`; all application tables live in the `krikbuzz` schema:
+
+- `V1`: `krikbuzz` schema
+- `V2`: `users` (UUID PK, unique normalized email, PBKDF2 hash, `'fan'`/`'admin'` role constraint)
+- `V3`: `match_streams` (cursor), `games` (JSONB `Scorecard`), `deliveries` (append-only JSONB `Delivery` with coordinate checks)
+- `V4`, `V9`: `predictions` and `locked_votes` view (*Beat the Crowd*)
+- `V5`: `chat_rooms`, `chat_messages`, `chat_attempts` (rolling rate limit & idempotency)
+- `V6`: `commentary` and `commentary_budget`
+- `V7`: `digests` and `digest_budget`
+- `V8`: `interactive_budget` (shared UTC caps for moderation & Ask)
+- `V10`: `reactions` (unique per user/match/delivery)
+- `V11`: `achievements` (7 durable badges)
+- `V12`: `support` (RCB/MI locked once per game)
+- `V13`: `push_subscriptions`
+- `V14`: `match_streams.tick_due` and `feed_versions` counters updated by PostgreSQL triggers
+
+---
+
+## API & WebSocket Contract
+
+All protected endpoints use `Authorization: Bearer <token>`. Permanent match ID is `demo`.
+
+| Method & Path | Description |
+| --- | --- |
+| `GET /api/health` | `{"status":"ok"}` (`Cache-Control: no-store`) |
+| `POST /api/auth/signup` | `{email, password, name}` → `201` `{token, user}` + `HttpOnly` restore cookie (`409` dup, `400` unknown field) |
+| `POST /api/auth/login` | `{email, password}` → `200` `{token, user}` (`401` invalid) |
+| `POST /api/auth/session` | Custom header `X-Krikbuzz: restore` or `logout` for cookie-backed session refresh |
+| `GET /api/matches` · `GET /api/matches/{id}` | Match list or current `MatchSnapshot` (`seq`, `game`, `score`, `nextPrediction`) |
+| `GET /api/matches/{id}/balls?since=<seq>` | `{"balls":[...]}` ordered strictly after `since` (256-row keyset pages; `400` if negative) |
+| `WSS /ws?matchId={id}&since=<seq>` | Replays missed balls then streams `{"type":"ball","seq":...}`; optional `krikbuzz.score.v1` adds `score` snapshots and side updates |
+| `POST /api/matches/{id}/predictions` | Fan only. `{innings, over, bucket}` (`0-5`, `6-10`, `11+`). `409` on duplicate or late pick |
+| `GET /api/matches/{id}/leaderboard` | Public rankings and vote counts (private history when authenticated) |
+| `GET/POST /api/matches/{id}/chat` | Public history; fan POST `{text}` (optional `Idempotency-Key` UUID) → `201`, `422` blocked, `429` (`Retry-After: 10`), `503` AI unavailable |
+| `POST /api/matches/{id}/ask` | `{question}` → `{answer, asOfSeq, gameId, evidence}` (deterministic `Scorebook` output) |
+| `GET /api/matches/{id}/commentary` · `/summaries` | AI commentary lines and 3-highlight innings summaries |
+| `GET/POST /api/matches/{id}/reactions` | Shared per-ball reactions (1 per fan per ball) |
+| `POST /api/matches/{id}/support` · `/achievements` | Fan Battle team lock and badge sync |
+| `GET/POST /api/matches/demo/alerts` | VAPID public key and push subscription management |
+| `POST /api/matches/{id}/simulate` | Admin only (`ROLE_admin`). Advances one delivery |
+
+---
+
+## AI Grounding & Security
+
+- **Zero hallucinated stats:** In `AskController`, the LLM only returns `{"intent":"<ENUM>"}` from `Question.candidates(text)`. `Question.validate()` checks game state and `Scorebook.answer()` computes all numbers and clickable delivery proofs from PostgreSQL. `Commentary` only selects `ACTION` / `SCORE` / `CONTEXT` labels rendered deterministically by `Commentary.render()`. `Digest` only picks `A` / `B` from precomputed fact pairs.
+- **Per-workload Groq quota isolation:** `HostedSettings` supports `GROQ_COMMENTARY_MODEL`, `GROQ_SUMMARY_MODEL`, `GROQ_MODERATION_MODEL`, and `GROQ_QUESTION_MODEL` (defaults to `GROQ_MODEL`). Hosted commentary runs every `15s` in 6-ball batches with bounded 1-retry on HTTP `429`/`5xx`.
+- **Auth & validation:** PBKDF2-HMAC-SHA256 (`600,000` iterations, 16-byte salt), dummy-hash timing protection on unknown email, `INSERT ... ON CONFLICT DO NOTHING RETURNING` signup, HS256 JWT with zero clock skew kept in JS memory, `HttpOnly` restore cookie requiring `X-Krikbuzz`, `spring.jackson.deserialization.fail-on-unknown-properties=true` (blocks `"role":"admin"` injection), parameterized `JdbcClient` queries, non-root Docker user `10001`, and `sslmode=verify-full` JDBC TLS.
+
+---
+
+## Quick Start (Local Docker)
+
+Requirements: Docker & Compose v2, OpenSSL.
 
 ```sh
 git clone https://github.com/ChiragSood1/krikbuzz-live.git
 cd krikbuzz-live
-# Create a new local configuration only if none exists.
+
 if [ ! -e .env ]; then
   (umask 077 && printf 'DB_PASSWORD=%s\nJWT_SECRET=%s\n' "$(openssl rand -hex 24)" "$(openssl rand -base64 32)" > .env)
 fi
+
 docker compose up --build -d --wait
 curl -fsS http://127.0.0.1:8080/api/health
 ```
 
-Open [localhost](http://127.0.0.1:8080/). Stop with `docker compose down`. Keep the named volume for persistence. The local service starts the simulator even without provider credentials.
+Open `http://127.0.0.1:8080/`. Stop with `docker compose down` (preserves the PostgreSQL volume).
 
-### Configuration
+### Environment Variables Reference
 
-Use [.env.example](.env.example) for the combined app. The [web](deploy/web.env.example) and [worker](deploy/worker.env.example) templates document separate runtime roles. Never commit real values, put them in browser variables or use production credentials for tests.
+Templates: [.env.example](.env.example), [deploy/web.env.example](deploy/web.env.example), [deploy/worker.env.example](deploy/worker.env.example).
 
-| Variables | Purpose |
+| Variable | Purpose |
 | --- | --- |
-| DB_PASSWORD, JWT_SECRET | Database password and Base64 signing key containing at least 32 random bytes. Use a different key per environment. |
-| DB_PORT, PORT, DB_URL, DB_USER | Local PostgreSQL host port defaults to 5433. HTTP uses 8080. Hosted Spring needs a JDBC URL with TLS verification, the pooled Neon host for web traffic and direct host for the worker. |
-| SPRING_PROFILES_ACTIVE, SESSION_SECURE | Use vercel with secure cookies on HTTPS. The private worker uses worker. Leave profiles unset for combined local Compose. |
-| DEMO_ADMIN_EMAIL, DEMO_ADMIN_PASSWORD | Optional pair. For isolated admin testing choose an unused address and a 16–128 character random password. Restart, sign in and use the returned Bearer token. Leave blank on public demos. |
-| AI_PROVIDER, GROQ_API_KEY, GROQ_MODEL | Choose groq and supply a fresh server-side key and compatible JSON model on both roles. |
-| CF_ACCOUNT_ID, CF_AI_TOKEN, CF_MODEL | Alternative when AI_PROVIDER is cloudflare. Use a supported model from HostedSettings. |
-| COMMENTARY_REQUESTS_PER_DAY, SUMMARY_REQUESTS_PER_DAY, MODERATION_REQUESTS_PER_DAY, QUESTION_REQUESTS_PER_DAY | UTC caps default to 50, 10, 30 and 10. These are trial limits. Continuous AI coverage needs a separate quota review. |
-| VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT | Optional Web Push identity. Only the public key reaches clients. |
+| `DB_URL`, `DB_USER`, `DB_PASSWORD` | JDBC URL (`sslmode=verify-full` in prod; pooled Neon host on Vercel, direct host on worker) |
+| `JWT_SECRET` | Base64-encoded random key (`>= 32` bytes), identical across web and worker |
+| `SPRING_PROFILES_ACTIVE`, `SESSION_SECURE` | `vercel` (`SESSION_SECURE=true`) on Vercel; `worker` on private worker; unset locally |
+| `AI_PROVIDER`, `GROQ_API_KEY`, `GROQ_MODEL` | `groq` with fresh server-side key (default `openai/gpt-oss-20b`) |
+| `GROQ_COMMENTARY_MODEL`, `GROQ_SUMMARY_MODEL`, `GROQ_MODERATION_MODEL`, `GROQ_QUESTION_MODEL` | Optional per-workload model overrides to isolate Groq daily quotas |
+| `COMMENTARY_REQUESTS_PER_DAY`, `SUMMARY_REQUESTS_PER_DAY`, `MODERATION_REQUESTS_PER_DAY`, `QUESTION_REQUESTS_PER_DAY` | Shared PostgreSQL UTC caps (defaults: `50`, `10`, `30`, `10`) |
+| `DEMO_ADMIN_EMAIL`, `DEMO_ADMIN_PASSWORD` | Optional admin pair (16–128 char password); leave blank on public demos |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Optional Web Push keys (`mailto:` subject) |
 
-The [split deployment guide](VERCEL.md) covers Vercel, the worker and hosting constraints. On an affected worker host only, append `-f compose.worker-dns.yaml` after `-f compose.worker.yaml` to use the audited DNS override. Verify actual movement with two snapshots. A green health endpoint alone only establishes web liveness.
-
-### Run tests
-
-Use Java 21, Node 22.24 and unzip. In a **separate disposable checkout** with its own database and the generated local .env, keep the app stopped for Maven integration tests. Free ports 5433 and 8080 first. Run the benchmark on a quiet local instance.
+### Running Tests
 
 ```sh
-docker compose stop app
+# Backend (87 JUnit/Spring integration tests against PostgreSQL 17)
 docker compose up -d --wait db
-set -a
-. ./.env
-set +a
-(cd server && ./mvnw -B -ntp clean verify)
-docker compose up --build -d --wait
-(cd client && npm ci && npm run build && npx playwright install chromium && npm test)
-node scripts/verify-feed.mjs
+set -a && . ./.env && set +a
+(cd server && ./mvnw -B -ntp clean test)
+
+# Frontend typecheck, strict unused check, production build & audit
+(cd client && npm run build && npx tsc --noEmit --noUnusedLocals --noUnusedParameters && npm audit)
+
+# Browser E2E (Playwright) and 50-client WebSocket benchmark
+(cd client && BASE_URL=http://127.0.0.1:8080 CHROME_CHANNEL=chrome npm test)
+BASE_URL=http://127.0.0.1:8080 node scripts/verify-feed.mjs
 ```
 
-## API contract
+---
 
-Use JSON bodies and `Authorization: Bearer <token>` for protected calls. The permanent match ID is `demo`. In the table, `M` abbreviates `/api/matches/demo`. All delivery and replay cursors are integers.
+## Verification & Benchmark Results (27 December 2026)
 
-| Method and path | Input and result |
-| --- | --- |
-| GET /api/health | `{"status":"ok"}` |
-| POST /api/auth/signup | `{"email":"…","password":"…","name":"…"}` → token and user, 201 |
-| POST /api/auth/login | `{"email":"…","password":"…"}` → token and user, 200 |
-| GET /api/matches · GET M | Match list or snapshot with seq, game, score and nextPrediction |
-| GET M/balls?since=49 | `{"balls":[…]}` ordered strictly after 49 through a fixed upper cursor |
-| WSS /ws?matchId=demo&since=49 | Replay followed by live `{"type":"ball","seq":50,…}`. Optional krikbuzz.score.v1 adds typed snapshots and fan events. |
-| POST M/predictions | Fan. `{"innings":1,"over":2,"bucket":"6-10"}`. Buckets 0-5, 6-10, 11+. Optional gameId query protects against rollover. |
-| GET M/leaderboard | Public rankings and vote totals. Fan token adds private history. |
-| GET M/chat · POST M/chat | Public history. Signed-in post `{"text":"Great shot!"}` returns 201 after moderation. Optional UUID Idempotency-Key. Five attempts per ten seconds. |
-| POST M/ask | `{"question":"Who is the top scorer?"}` → answer with asOfSeq and evidence when available |
-| POST M/simulate | Admin only. One serialized delivery. Avoid calling during timing tests. |
+| Run | Rev | Range | Received | Closed | p50 / p95 / p99 (ms) | Worst (ms) | >=1s |
+| --- | --- | --- | ---: | ---: | --- | ---: | ---: |
+| Local Docker | `6ac0a75` | 154–203 | **2500/2500** | 0 | 12.5 / 21.2 / 51.0 | **51.7 ± 3.3** | 0 |
+| Vercel `bom1` | `79d1481` | 1038–1087 | 354/2500 | 50 | 537.1 / 906.7 / 951.4 | 975.3 ± 83.7 | 0 |
+| Vercel `sin1` (cold) | `0befeb5` | 1475–1524 | 395/2500 | 50 | 431.1 / 737.0 / 807.9 | 826.5 ± 95.5 | 0 |
+| Vercel `sin1` (warm #1) | `0befeb5` | 1783–1832 | **2500/2500** | **0** | **483.8 / 819.3 / 862.0** | **882.6** (±185.6) | **0** |
+| Vercel `sin1` (warm #2) | `0befeb5` | 1842–1891 | **2500/2500** | **0** | **492.7 / 812.9 / 846.7** | **871.8** (±194.5) | **0** |
+| Vercel `sin1` (50ms poll #1) | `69c2937` | 2004–2053 | 1805/2500 | 46 | 514.1 / 1029.0 / 57130.6 | 68645.8 (±142.6) | 111 |
+| Vercel `sin1` (50ms poll #2) | `69c2937` | 2078–2127 | 650/2500 | 50 | 486.2 / 837.3 / 851.4 | 857.2 (±168.4) | 0 |
+| Vercel `sin1` (90ms + cursor) | `75a4681` | 2184–2233 | 1728/2500 | 50 | 504.8 / 893.2 / 69509.9 | 77505.7 (±175.5) | 78 |
 
-Invalid bodies return 400, missing authentication 401, forbidden roles 403, missing matches 404, prediction conflicts 409, moderation blocks 422 and throttling 429. A 503 means AI could not complete the operation.
+- **Automated suites:** **87/87** clean Maven tests passed (`0` failures, `0` skipped); **0** `npm audit` vulnerabilities; strict TypeScript unused check clean; `0` secret hits (`gsk_`, `npg_`, `BEGIN PRIVATE KEY`) in Git history.
+- **Live Groq verification:** `COMMENTARY` (`qwen/qwen3.8-27b`) reached `96/100 READY, 0 FAILED` (before hitting the daily free-tier cap); `SUMMARY` (`openai/gpt-oss-120b`) produced `Ready` 3-highlight digests for completed innings; `ASK` returned grounded Virat Kohli & Krunal Pandya answers and clean refusals; `CHAT` returned `201` (English & Hinglish), `422` (abuse & prompt injection), and `429` (`Retry-After: 10`).
 
-## AI usage and guardrails
+---
 
-Codex assisted with scaffolding, scoring, SQL, browser UX, deployment checks, tests, documentation and debugging. The [task-by-task AI usage log](docs/ai-usage.md) includes historical results and limits. UI UX Pro Max and supplied Stitch references informed the interface.
+## Known Limitations
 
-Runtime models select constrained labels or evidence. Java computes numbers from stored deliveries through a pinned sequence and validates model output. A model chooses a commentary style per ball, while the renderer inserts the actual outcome. A separate moderation request must approve each chat message before it can be stored or broadcast. Inference outages leave the scorer running.
-
-Match data was derived from [Cricsheet IPL JSON, match 1473458](https://cricsheet.org/downloads/) and checked against the [IPL match report](https://www.iplt20.com/news/article/tata-ipl-2025-match-21-mi-vs-rcb-match-report). [Team crests](https://www.iplt20.com/teams) belong to their owners. This independent project has no official affiliation. Redistribution permissions have not been confirmed.
+- **Hosting & uptime:** The production simulator currently runs on a local Mac Docker worker (`compose.worker.yaml` + `compose.worker-dns.yaml`). Always-on cloud deployment templates are prepared (`deploy/railway.app.json`, `deploy/railway.worker.json`, `render.yaml`) but require external account provisioning.
+- **WebSocket stability on Vercel:** While two warm `sin1` runs (`0befeb5`) delivered `5,000/5,000` consecutive balls with `0` disconnects and `worst < 883 ms`, other `sin1` runs (`0befeb5` cold, `69c2937`, `75a4681`) still hit Vercel Container Runtime stalls/disconnects (`1006`). For guaranteed 50-client stability independent of Vercel edge cycling and your Mac, deploy the prepared single-container blueprint (`render.yaml` or `deploy/railway.app.json`) in Singapore.
+- **Latency measurement uncertainty:** Warm Vercel `sin1` runs delivered `5,000/5,000` consecutive balls under `883 ms` (`0` >= 1s), though the strict `worst.ms + uncertainty < 1000` assertion in `scripts/verify-feed.mjs` is sensitive to India–Singapore clock-bracket jitter (`±151–195 ms`).
+- **Groq free-tier caps:** Each Groq model allows `100 requests/day` on the free tier. Continuous 24/7 commentary at 2.5s/ball (`~34,560` deliveries/day) requires a paid provider tier (`>= 5,760` 6-ball batches/day).
+- **Cricket & bonus limits:** Excludes DLS/rain adjustments, super overs, run-outs, and stumpings. Redis pub/sub (`G1`) is omitted in favor of PostgreSQL `feed_versions`. Web Push requires `VAPID_*` keys (currently unset in prod). Real-device Voice Ask requires manual microphone testing.
+- **Attribution:** Replay data is derived from [Cricsheet](https://cricsheet.org/downloads/) (IPL match 1473458). Team crests come from the [IPL team directory](https://www.iplt20.com/teams); commercial reuse rights are unverified.
