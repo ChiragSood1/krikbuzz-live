@@ -65,13 +65,15 @@ final class FanConnection {
         writer = Thread.currentThread();
         if (stopped.get()) return;
         // Already subscribed. Anything committed during this read or replay is also queued.
-        MatchSnapshot boundary = store.snapshot(id);
-        if (sent > boundary.seq()) {
+        // Plain clients only need the committed sequence cursor, avoiding 50 redundant JSONB scorecard reads on bursts.
+        MatchSnapshot boundary = wantsScore ? store.snapshot(id) : null;
+        long boundarySeq = boundary != null ? boundary.seq() : store.cursor(id);
+        if (sent > boundarySeq) {
             stop(CloseStatus.POLICY_VIOLATION.withReason("Cursor ahead of stream"));
             return;
         }
-        while (sent < boundary.seq() && !stopped.get()) {
-            var page = store.page(id, sent, boundary.seq());
+        while (sent < boundarySeq && !stopped.get()) {
+            var page = store.page(id, sent, boundarySeq);
             if (page.isEmpty()) throw new IOException("Missing replay");
             for (var ball : page) {
                 if (stopped.get()) return;

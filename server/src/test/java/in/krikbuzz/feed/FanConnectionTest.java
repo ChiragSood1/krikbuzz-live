@@ -67,4 +67,23 @@ class FanConnectionTest {
             release.countDown();
         }
     }
+
+    @Test
+    void plainClientUsesCursorWithoutReadingFullScorecardSnapshot() throws Exception {
+        var socket = mock(WebSocketSession.class);
+        when(socket.getAcceptedProtocol()).thenReturn(null);
+        var fan = new FanConnection(socket, 10);
+        var store = mock(MatchStore.class);
+        when(store.cursor("demo")).thenReturn(10L);
+        var next = new TextMessage("next");
+        fan.offer(new FanConnection.Frame(11, next, null));
+        doAnswer(call -> {
+            fan.stop(CloseStatus.NORMAL);
+            return null;
+        }).when(socket).sendMessage(next);
+        fan.write("demo", store, new JsonMapper());
+        verify(store).cursor("demo");
+        verify(store, never()).snapshot(any());
+        verify(socket).sendMessage(next);
+    }
 }
