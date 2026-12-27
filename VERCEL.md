@@ -1,10 +1,21 @@
 # Krikbuzz Live · Vercel deployment decision
 
-Prepared 26 December 2026 for operation through 31 January 2027. **Local rehearsal passed. Public deployment remains on hold.** No accounts were linked, infrastructure provisioned, paid plans selected or cloud tokens used. This guide supersedes the single-server launch instructions in RELEASE.md for the Vercel option.
+**Deployment update · 27 December 2026.** The [web origin](https://krikbuzz-live-client-roan.vercel.app/) now runs on Vercel with Neon and a private Docker worker on the developer Mac. This document records the original capacity analysis and rollout plan. The [latest verification](README.md#verification) takes precedence over rehearsal results. Hosted inference and push credentials are missing. Service through January is unverified.
+
+### Worker recovery
+
+Check that the delivery cursor advances, even when the liveness check succeeds. If the host resolver refuses the Neon name but the endpoint resolves with the approved public resolver, this project can use a container-only DNS override. It sends the worker’s DNS queries to Google Public DNS. Omit the final Compose file on hosts with working DNS. Keep JDBC certificate and hostname verification enabled.
+
+```sh
+docker compose --project-name krikbuzz-worker --env-file "$HOME/krikbuzz-worker.env" \
+  -f compose.worker.yaml -f compose.worker-dns.yaml up -d --build --wait
+```
+
+Use the existing project name when updating an existing worker. The current host must stay powered and connected. Use the worker template outside version control with owner-only permissions. The web role needs a hosted credential for questions and moderation. The worker separately needs one for commentary and summaries. Apply the same provider choice to both roles, provision separate scoped credentials where possible and recheck daily caps.
 
 ## Recommendation
 
-Serve React, Spring MVC and native WebSockets through one Vercel Container Function. Run a single private copy of the same Docker image as a Spring worker near PostgreSQL. PostgreSQL holds the match, tick deadline, queues, daily budgets, sessions and stream cursors. Cloudflare Workers AI handles inference over HTTPS. No Node backend, Redis, public worker port, separate API hostname, scheduled HTTP requests or browser keep-alive is required.
+Serve React, Spring MVC and native WebSockets through one Vercel Container Function. Run a single private copy of the same Docker image as a Spring worker near PostgreSQL. PostgreSQL holds the match, tick deadline, queues, daily budgets, sessions and stream cursors. The planned Cloudflare Workers AI integration uses HTTPS. No Node backend, Redis, public worker port, separate API hostname, scheduled HTTP requests or browser keep-alive is required.
 
 **Continuous simulation and continuous public connections have different costs.** Use Hobby only for eligible traffic with intermittent viewers. Even with an external worker, free Vercel cannot guarantee a continuously occupied public scoreboard. Confirm [usage eligibility](https://vercel.com/docs/limits/fair-use-guidelines) for this competition before launch.
 

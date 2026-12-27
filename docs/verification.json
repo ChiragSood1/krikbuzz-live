@@ -1,0 +1,206 @@
+{
+  "date": "2026-12-27",
+  "method": "scripts/verify-feed.mjs, 50 native sockets \u00d7 50 live attempts. Public repeat also logged socket close events in a temporary copy without changing assertions.",
+  "runs": {
+    "localbench": {
+      "revision": "d33afd0",
+      "context": "Local baseline",
+      "report": {
+        "origin": "http://127.0.0.1:18089",
+        "score": false,
+        "sideEvents": {},
+        "clients": 50,
+        "count": 50,
+        "start": 49,
+        "end": 98,
+        "received": 2500,
+        "missing": 0,
+        "duplicates": 0,
+        "outOfOrder": 0,
+        "closed": 0,
+        "before": {
+          "offset": -3.522705078125,
+          "error": 2.1748046875
+        },
+        "after": {
+          "offset": -0.92431640625,
+          "error": 2.1031494140625
+        },
+        "offset": -2.2235107421875,
+        "uncertainty": 4.4739990234375,
+        "p50": 12.4951171875,
+        "p95": 19.22119140625,
+        "p99": 21.04345703125,
+        "worst": {
+          "client": 4,
+          "seq": 49,
+          "ms": 21.20166015625
+        },
+        "atLeast1000ms": 0,
+        "maxReceiptGapMs": 2522.425537109375,
+        "maxGenerationGapMs": 2518,
+        "maxBallBytes": 586
+      }
+    },
+    "prodbench": {
+      "revision": "d33afd0",
+      "context": "Public baseline",
+      "report": {
+        "origin": "https://krikbuzz-live-client-roan.vercel.app",
+        "score": false,
+        "sideEvents": {},
+        "clients": 50,
+        "count": 50,
+        "start": 324,
+        "end": 373,
+        "received": 2100,
+        "missing": 400,
+        "duplicates": 0,
+        "outOfOrder": 0,
+        "closed": 11,
+        "before": {
+          "offset": 47.134521484375,
+          "error": 94.1103515625
+        },
+        "after": {
+          "offset": 37.05810546875,
+          "error": 79.1417236328125
+        },
+        "offset": 42.0963134765625,
+        "uncertainty": 100.1485595703125,
+        "p50": 861.8662109375,
+        "p95": 1228.48681640625,
+        "p99": 1336.51611328125,
+        "worst": {
+          "client": 38,
+          "seq": 339,
+          "ms": 1354.92333984375
+        },
+        "atLeast1000ms": 391,
+        "maxReceiptGapMs": 3756.232177734375,
+        "maxGenerationGapMs": 3256,
+        "maxBallBytes": 587
+      }
+    },
+    "local2": {
+      "revision": "6ac0a75",
+      "context": "Local release",
+      "report": {
+        "origin": "http://127.0.0.1:18089",
+        "score": false,
+        "sideEvents": {},
+        "clients": 50,
+        "count": 50,
+        "start": 154,
+        "end": 203,
+        "received": 2500,
+        "missing": 0,
+        "duplicates": 0,
+        "outOfOrder": 0,
+        "closed": 0,
+        "before": {
+          "offset": -1.38818359375,
+          "error": 2.1973876953125
+        },
+        "after": {
+          "offset": -1.208251953125,
+          "error": 2.00048828125
+        },
+        "offset": -1.2982177734375,
+        "uncertainty": 3.287353515625,
+        "p50": 12.5244140625,
+        "p95": 21.17138671875,
+        "p99": 51.01611328125,
+        "worst": {
+          "client": 43,
+          "seq": 177,
+          "ms": 51.744140625
+        },
+        "atLeast1000ms": 0,
+        "maxReceiptGapMs": 2554.220458984375,
+        "maxGenerationGapMs": 2521,
+        "maxBallBytes": 583
+      }
+    },
+    "prod2": {
+      "revision": "6ac0a75",
+      "context": "Public release",
+      "report": {
+        "origin": "https://krikbuzz-live-client-roan.vercel.app",
+        "score": false,
+        "sideEvents": {},
+        "clients": 50,
+        "count": 50,
+        "start": 514,
+        "end": 563,
+        "received": 50,
+        "missing": 2450,
+        "duplicates": 0,
+        "outOfOrder": 0,
+        "closed": 50,
+        "before": {
+          "offset": 71.248779296875,
+          "error": 107.79443359375
+        },
+        "after": {
+          "offset": 42.9677734375,
+          "error": 84.3455810546875
+        },
+        "offset": 57.1082763671875,
+        "uncertainty": 122.9349365234375,
+        "p50": 474.88427734375,
+        "p95": 672.59765625,
+        "p99": 773.6318359375,
+        "worst": {
+          "client": 43,
+          "seq": 514,
+          "ms": 773.6318359375
+        },
+        "atLeast1000ms": 0,
+        "maxReceiptGapMs": null,
+        "maxGenerationGapMs": 3222,
+        "maxBallBytes": 575
+      }
+    },
+    "prod3": {
+      "revision": "6ac0a75",
+      "context": "Public repeat",
+      "report": {
+        "origin": "https://krikbuzz-live-client-roan.vercel.app",
+        "score": false,
+        "sideEvents": {},
+        "clients": 50,
+        "count": 50,
+        "start": 585,
+        "end": 634,
+        "received": 1491,
+        "missing": 1009,
+        "duplicates": 0,
+        "outOfOrder": 0,
+        "closed": 50,
+        "before": {
+          "offset": 71.159423828125,
+          "error": 117.223388671875
+        },
+        "after": {
+          "offset": 41.67431640625,
+          "error": 70.9842529296875
+        },
+        "offset": 56.4168701171875,
+        "uncertainty": 132.9659423828125,
+        "p50": 533.13232421875,
+        "p95": 861.4853515625,
+        "p99": 2042.61767578125,
+        "worst": {
+          "client": 46,
+          "seq": 588,
+          "ms": 2118.39990234375
+        },
+        "atLeast1000ms": 56,
+        "maxReceiptGapMs": 4082.75439453125,
+        "maxGenerationGapMs": 2891,
+        "maxBallBytes": 587
+      }
+    }
+  }
+}

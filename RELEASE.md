@@ -1,6 +1,6 @@
 # Release runbook · approval required
 
-No public deployment yet. Select one always-on VM close to judges. [DigitalOcean Basic](https://www.digitalocean.com/pricing/droplets) offers 2 GiB / 1 core / 50 GiB at $12 monthly. Prefer 2 cores / 4 GiB / 80 GiB at $24 for build, password hashing and JVM headroom. A [managed Render service](https://render.com/pricing) would need separate persistent Postgres and a paid non-sleeping instance. A single VM has a single failure domain. No SLA or remote performance measured.
+This is the earlier single-host alternative. See [the deployed split runtime](VERCEL.md) and [current audit](README.md#verification). The prices and workload examples below are planning assumptions from an earlier format. For a single-host alternative, select one always-on VM close to judges. [DigitalOcean Basic](https://www.digitalocean.com/pricing/droplets) offers 2 GiB / 1 core / 50 GiB at $12 monthly. Prefer 2 cores / 4 GiB / 80 GiB at $24 for build, password hashing and JVM headroom. A [managed Render service](https://render.com/pricing) would need separate persistent Postgres and a paid non-sleeping instance. A single VM has a single failure domain. No SLA or remote performance measured.
 
 ## Inference sizing
 
