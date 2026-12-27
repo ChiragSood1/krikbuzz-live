@@ -88,7 +88,7 @@ Open [the app](http://127.0.0.1:8080/). Expect **Live** after synchronization, *
 
 ### Cricket API demo
 
-The server starts the simulated Pune Falcons and Jaipur Comets automatically. Each side has up to 30 legal balls. A new game starts on the next tick after a result. Open [the match list](http://127.0.0.1:8080/api/matches) and expand the active innings for batting, bowling and partnerships.
+The demo replays [RCB vs Mumbai Indians, Wankhede, 7 April 2025](https://www.iplt20.com/news/article/tata-ipl-2025-match-21-mi-vs-rcb-match-report). The source is [Cricsheet IPL JSON](https://cricsheet.org/downloads/), match 1473458, converted to roster slots and scoring events in `1473458.csv`. All 253 attempts play at approximately 2.5 seconds each. This is a historical replay with live fan interactions. The result is knowable, so predictions are for fun. Old local databases finish the current short match before switching. A new game starts on the next tick after a result. Open [the match list](http://127.0.0.1:8080/api/matches) and expand the active innings for batting, bowling and partnerships.
 
 Capture the snapshot sequence, wait eight seconds and print only newer deliveries with Python 3.
 
@@ -332,3 +332,4 @@ Submit `{"innings":1,"over":3,"bucket":"6-10"}` to `POST /api/matches/demo/predi
 | Concept D | Codex · Integrated the two approved Concept D references with existing live data and one socket. Used UI UX Pro Max for focus and shared navigation. Verified 82 Java tests, 28 updated browser regressions and responsive checks. No hosted AI trial. | Local verification | Public checks pending |
 | Concept D | Codex · Compared Chrome captures against the approved references and refined spacing, mobile history and chart evidence. AI Key shares the summary query. The final packaged suite passed 31 browser tests. Local socket tests delivered 7500 of 7500 receipts. | Local verification | Public checks pending |
 | SPA | Codex · Hash navigation switches between Live, Scorecard, Predictions, Leaderboard and Profile. The match subscription and floating chat stay mounted across views so navigation preserves the socket and unsent messages. All 32 packaged Chrome tests passed, including history, draft retention and keyboard controls. | Local verification | Public checks pending |
+| RCB–MI replay | Codex · Adapted the Cricsheet fixture and validated all 253 attempts through serialized scorecards. The Maven suite passed 83 tests on the legacy test database. | Local verification | Public checks pending |

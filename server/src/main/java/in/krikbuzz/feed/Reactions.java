@@ -48,7 +48,7 @@ class Reactions {
                 INSERT INTO krikbuzz.reactions(match_id,seq,user_id,kind)
                 SELECT d.match_id,d.seq,?,? FROM krikbuzz.deliveries d JOIN krikbuzz.match_streams s
                 ON s.id=d.match_id AND s.game_id=d.game_id
-                WHERE d.match_id=? AND d.game_id=? AND d.seq=? AND d.seq>s.seq-96
+                WHERE d.match_id=? AND d.game_id=? AND d.seq=? AND d.seq>s.seq-256
                 ON CONFLICT DO NOTHING
                 """).params(UUID.fromString(jwt.getSubject()),choice.kind,id,choice.game,choice.seq).update();
         if (n==0) throw new ResponseStatusException(HttpStatus.CONFLICT);

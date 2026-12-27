@@ -49,7 +49,16 @@ class MatchApiTest {
         assertThat(demo.get("id").asString()).isEqualTo("demo");
         assertThat(demo.get("simulated").asBoolean()).isTrue();
         assertThat(demo.get("seq").isIntegralNumber()).isTrue();
-        assertThat(demo.get("game").get("oversPerInnings").asInt()).isEqualTo(5);
+        var game = demo.get("game");
+        if (demo.get("seq").asLong() == 0 || game.get("first").get("id").asString().equals("RCB")) {
+            assertThat(game.get("oversPerInnings").asInt()).isEqualTo(20);
+            assertThat(game.get("first").get("id").asString()).isEqualTo("RCB");
+            assertThat(game.get("second").get("id").asString()).isEqualTo("MI");
+        } else {
+            // Existing databases finish their last short game before the replay starts.
+            assertThat(game.get("oversPerInnings").asInt()).isEqualTo(5);
+            assertThat(game.get("first").get("id").asString()).isIn("PUN", "JAI");
+        }
         assertThat(get("/demo", 200).get("id").asString()).isEqualTo("demo");
         assertThat(get("/" + id + "/balls", 200).get("balls").isEmpty()).isTrue();
     }

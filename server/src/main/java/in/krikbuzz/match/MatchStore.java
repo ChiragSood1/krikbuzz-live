@@ -34,9 +34,13 @@ public class MatchStore {
                 WHERE s.id = ?
                 """).param(id).query((row, i) -> {
                     long seq = row.getLong("seq");
-                    var game = seq == 0 ? CricketEngine.demo() : json.readValue(row.getString("card"), Scorecard.class);
+                    var game = seq == 0 ? opening(id) : json.readValue(row.getString("card"), Scorecard.class);
                     return MatchSnapshot.of(id, seq, game);
                 }).optional().orElseThrow(MatchStore::notFound);
+    }
+
+    private static Scorecard opening(String id) {
+        return MatchSimulator.DEMO.equals(id) ? WankhedeReplay.start(1) : CricketEngine.demo();
     }
 
     public long cursor(String id) {
@@ -74,7 +78,9 @@ public class MatchStore {
     @Transactional
     public Delivery append(String id, Function<Scorecard, Outcome> select) {
         MatchSnapshot previous = lock(id);
-        Scorecard game = CricketEngine.ready(previous.game());
+        // Let any pre-upgrade simulated game finish before changing the format.
+        Scorecard game = MatchSimulator.DEMO.equals(id) && previous.game().result() != null
+                ? WankhedeReplay.start(previous.game().gameId() + 1) : CricketEngine.ready(previous.game());
         long seq = Math.incrementExact(previous.seq());
         var play = CricketEngine.play(game, select.apply(game));
         var time = Instant.now().truncatedTo(ChronoUnit.MICROS);

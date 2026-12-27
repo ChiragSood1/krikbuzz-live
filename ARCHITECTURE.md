@@ -68,9 +68,9 @@ Implementation references include Spring Security's [password storage](https://d
 
 ## Phase 2 · Cricket scoring
 
-The permanent stream is `demo`. Inside it, numbered games alternate which fictional XI bats first. Each side has five six-ball overs, ten wickets and five designated bowlers rotating one over each. An uninterrupted game with 60 legal balls takes about 150 seconds before extras. Each regular over provides about 15 seconds to predict the following one. A tie stands.
+The permanent stream is `demo`. It loops IPL 2025 match 21 with RCB batting first and MI chasing. WankhedeReplay loads a local derivative of Cricsheet match 1473458. Each row identifies the batting side, one-based over and attempt, striker, partner and bowler roster slots, outcome and runs excluding automatic penalties. The twelve participants on each side include the impact substitution. Only eleven bat, and the bowling list follows first appearance. The persisted over and attempt, including wides, determine the next row without an independent in-memory timer cursor. Participant checks guard against scoring drift. The same scoring engine derives the score, target, partnerships and result. Each loop advances the game ID and keeps the stream sequence. At 2.5 seconds per attempt, 253 attempts take roughly 10 minutes 33 seconds.
 
-`DeliveryGenerator` picks a plausible attempt using a random source. Its weights increase boundary and dismissal chances late in an innings or when the required rate is high. Lower-order batters take more risks for fewer boundaries. These are heuristics, with no claim of calibration to professional matches. The unseeded live generator and seeded tests use the same logic.
+Older five-over games finish with their original rules before the next game switches to the recording. For those games and separate synthetic test streams, `DeliveryGenerator` picks a plausible attempt using a random source. Its weights increase boundary and dismissal chances late in an innings or when the required rate is high. Lower-order batters take more risks for fewer boundaries. These are heuristics, with no claim of calibration to professional matches. The unseeded live generator and seeded tests use the same logic.
 
 `CricketEngine.play` applies one outcome to immutable records. A wide or no-ball adds a penalty, advances the delivery history and leaves the legal count unchanged. The score uses integer legal balls throughout. Display overs use quotient and remainder by six. Current rate uses six times runs divided by legal balls (zero at the start). Required rate uses runs needed and remaining legal balls, and is absent outside an active chase. Rates round only for display. A single changes ends, as does the sixth legal ball. Two changes cancel. The first attempt in an over locks it even if illegal. Over and innings identifiers start at one.
 
@@ -133,7 +133,7 @@ A native client upgrades `/ws?matchId=demo&since=45`. The default stream carries
 
 ### Browser consistency and recovery
 
-The match mounts one `useMatch` hook. Initial load reads the public snapshot and up to 96 recent deliveries with the existing REST contract. It filters out arrivals above the snapshot cursor and verifies continuity before displaying the pair. It then opens the same-origin native WebSocket using that cursor. The scoreboard requests the optional score protocol so React never has to implement a second cricket engine. The extra score frames cost bandwidth in exchange for authoritative player, chase and partnership figures on every update.
+The match mounts one `useMatch` hook. Initial load reads the public snapshot and up to 256 recent deliveries with the existing REST contract. It filters out arrivals above the snapshot cursor and verifies continuity before displaying the pair. It then opens the same-origin native WebSocket using that cursor. The scoreboard requests the optional score protocol so React never has to implement a second cricket engine. The extra score frames cost bandwidth in exchange for authoritative player, chase and partnership figures on every update.
 
 The client keeps two positions.
 
@@ -295,3 +295,5 @@ Integrated the two approved Concept D references with existing live data and one
 Compared Chrome captures against the approved references and refined spacing, mobile history and chart evidence. AI Key shares the summary query. The final packaged suite passed 31 browser tests. Local socket tests delivered 7500 of 7500 receipts.
 
 Hash navigation switches between Live, Scorecard, Predictions, Leaderboard and Profile. The match subscription and floating chat stay mounted across views so navigation preserves the socket and unsent messages. All 32 packaged Chrome tests passed, including history, draft retention and keyboard controls.
+
+Adapted the Cricsheet fixture and validated all 253 attempts through serialized scorecards. The Maven suite passed 83 tests on the legacy test database.

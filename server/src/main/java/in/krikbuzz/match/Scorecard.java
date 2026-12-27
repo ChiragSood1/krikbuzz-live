@@ -19,7 +19,7 @@ public record Scorecard(long gameId, int oversPerInnings, Team first, Team secon
     public record Team(String id, String name, List<Player> players) {
         public Team {
             players = List.copyOf(players);
-            if (players.size() != 11) throw new IllegalArgumentException("Expected an XI");
+            if (players.size() != 11 && players.size() != 12) throw new IllegalArgumentException("Expected an XI with optional impact player");
         }
 
         static Team of(String code, String name, String... names) {
@@ -113,7 +113,10 @@ public record Scorecard(long gameId, int oversPerInnings, Team first, Team secon
         public int over() { return score.legalBalls() / 6 + 1; }
         public Batter striker() { return batting.get(strikerIndex); }
         public Batter nonStriker() { return batting.get(nonStrikerIndex); }
-        public int bowlerIndex() { return (over() - 1) % bowling.size(); }
+        public int bowlerIndex() {
+            return WankhedeReplay.recorded(battingTeam) ? WankhedeReplay.bowlerIndex(this)
+                    : (over() - 1) % bowling.size();
+        }
         public Bowler bowler() { return bowling.get(bowlerIndex()); }
     }
 

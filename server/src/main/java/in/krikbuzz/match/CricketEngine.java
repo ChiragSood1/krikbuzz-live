@@ -27,8 +27,10 @@ public final class CricketEngine {
     }
 
     private static Innings open(Team bat, Team field, int overs, Integer target) {
-        var batters = bat.players().stream().map(p -> new Batter(p.id(), 0, 0, 0, 0, null, null)).toList();
-        var bowlers = field.players().stream().skip(6).map(p -> new Bowler(p.id(), 0, 0, 0, 0, 0, 0, 0)).toList();
+        var batters = bat.players().stream().limit(11).map(p -> new Batter(p.id(), 0, 0, 0, 0, null, null)).toList();
+        var attack = WankhedeReplay.recorded(bat.id()) ? WankhedeReplay.bowlers(bat.id(), field)
+                : field.players().subList(6, 11);
+        var bowlers = attack.stream().map(p -> new Bowler(p.id(), 0, 0, 0, 0, 0, 0, 0)).toList();
         var opening = new Partnership(batters.getFirst().playerId(), batters.get(1).playerId(), 0, 0);
         return new Innings(bat.id(), field.id(), Score.of(0, 0, 0, overs, target), Extras.ZERO,
                 batters, bowlers, List.of(opening), 0, 1, 0, 0, false);
@@ -36,7 +38,8 @@ public final class CricketEngine {
 
     /** Keep the completed result visible until the next real delivery. */
     public static Scorecard ready(Scorecard game) {
-        return game.result() == null ? game
+        if (game.result() == null) return game;
+        return WankhedeReplay.recorded(game.first().id()) ? WankhedeReplay.start(game.gameId() + 1)
                 : start(game.gameId() + 1, game.oversPerInnings(), game.second(), game.first());
     }
 
