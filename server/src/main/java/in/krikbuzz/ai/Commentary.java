@@ -59,7 +59,7 @@ class Commentary {
             } catch (RuntimeException error) {
                 LoggerFactory.getLogger(Commentary.class).warn("Commentary queue temporarily unavailable");
             }
-        }, 1, local ? 1 : 8, TimeUnit.SECONDS);
+        }, 1, local ? 1 : 15, TimeUnit.SECONDS);
     }
 
     @PreDestroy

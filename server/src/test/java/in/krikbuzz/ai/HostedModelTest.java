@@ -45,4 +45,18 @@ class HostedModelTest {
         assertThatIllegalArgumentException().isThrownBy(() -> new HostedSettings("cloudflare","","","bad","",""));
         assertThatIllegalArgumentException().isThrownBy(() -> new HostedSettings("other","","","","",""));
     }
+
+    @Test void isolatesPerWorkloadModelsAndOmitsReasoningForNonGptOss() {
+        var settings = new HostedSettings("groq","key","openai/gpt-oss-20b","","","",
+                "qwen/qwen3.8-27b","openai/gpt-oss-20b","qwen/qwen3.8-27b","openai/gpt-oss-120b");
+        assertThat(settings.modelFor(AiService.Work.MODERATION)).isEqualTo("qwen/qwen3.8-27b");
+        assertThat(settings.modelFor(AiService.Work.QUESTION)).isEqualTo("qwen/qwen3.8-27b");
+        assertThat(settings.modelFor(AiService.Work.COMMENTARY)).isEqualTo("openai/gpt-oss-20b");
+        assertThat(settings.modelFor(AiService.Work.SUMMARY)).isEqualTo("openai/gpt-oss-120b");
+        var model = new HostedModel(JsonMapper.builder().build(), settings);
+        assertThat(model.payload("qwen/qwen3.8-27b","JSON","test"))
+                .doesNotContainKeys("reasoning_effort","include_reasoning");
+        assertThat(model.payload("openai/gpt-oss-20b","JSON","test"))
+                .containsEntry("reasoning_effort","low").containsEntry("include_reasoning",false);
+    }
 }
