@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { Navigation, useDestination } from './live/Navigation'
+import { useMatch } from './live/useMatch'
 import { Match } from './live/Match'
 import { readSession, type Mode, type Session } from './auth/session'
 import { Account } from './auth/Account'
@@ -77,24 +79,23 @@ export function App() {
         </section>
       </footer>
   )
-  return (
-    <>
-      <header><div className="wrap top">
-        <h1>
-          <svg viewBox="0 0 40 40" aria-hidden="true">
-            <g transform="rotate(-45 20 20)">
-              <circle cx="20" cy="20" r="18" fill="#eb253c"/>
-              <path fill="none" stroke="white" strokeWidth="2" strokeDasharray="3 2" d="M2 17q18 9 36 0M2 22q18 9 36 0"/>
-            </g>
-          </svg>
-          Krikbuzz&nbsp;<span>Live</span>
-        </h1>
-        <Account session={session} setSession={setSession} mode={mode} setMode={setMode} />
-      </div></header>
-      {status === "unavailable" && health}
-      <main className="wrap"><Match session={session} signIn={() => setMode('login')} /></main>
-      {status !== "unavailable" && health}
-
-    </>
-  )
+  const feed = useMatch()
+  const page = useDestination()
+  const stamp = feed.view?.savedAt
+  const clock = stamp && new Date(stamp).toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'})
+  return <>
+    <header><div className="wrap topbar">
+      <h1><a href="#live"><span>K</span>Krikbuzz Live</a></h1>
+      <Navigation page={page} variant="top"/>
+      <div className="sync" data-connection={feed.status} aria-live="polite">
+        <span className="dot"/>{feed.status==='Live' && clock ?
+          <span><span className="wide">SYNCED </span>{clock}</span> : feed.status}
+      </div>
+      <Account session={session} setSession={setSession} mode={mode} setMode={setMode} />
+    </div></header>
+    {status === 'unavailable' && health}
+    <main className="wrap"><Match feed={feed} page={page} session={session} signIn={() => setMode('login')} /></main>
+    {status !== 'unavailable' && health}
+    <Navigation page={page} variant="bottom"/>
+  </>
 }

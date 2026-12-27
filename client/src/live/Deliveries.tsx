@@ -43,13 +43,18 @@ export function Recent({ balls, name }: Props) {
       .then(rows=>select(rows.find(b=>b.seq===Number(match[4])))).catch(()=>undefined)
     return ()=>request.abort()
   },[])
+  const over = balls.at(-1)?.over ?? 1
+  const current = balls.filter(b=>b.over===over)
+  const legal = current.filter(b=>b.legal).length
   return <div className="recent">
-    <span className="small">Last six</span>
-    {balls.length === 0 && <small>Awaiting first ball</small>}
-    {balls.slice(-6).map(ball =>
+    <span className="mono"><span className="wide">THIS OVER</span><span className="narrow">OVER {over}</span></span>
+    <div className="balls">
+    {current.map(ball =>
       <button key={ball.seq} aria-label={number(ball) + ' ' + summary(ball)} onClick={() => select(ball)}>
         <Chip ball={ball} />
       </button>)}
+    {Array.from({length:6-legal},(_,i)=><span key={'slot'+i} className="chip slot">{legal+i+1}</span>)}
+    </div>
     {selected && <dialog className="delivery-detail" aria-label="Delivery details"
       ref={node => { if (node && !node.open) node.showModal() }} onClose={() => select(undefined)}>
       <div className="dialog-heading">
@@ -66,39 +71,72 @@ export function Recent({ balls, name }: Props) {
 
 export function Feed({ balls, name, commentary, counts }: Props & { counts: Counts; commentary: ReturnType<typeof useCommentary> }) {
   const [voice, switchVoice] = useState(preferredVoice)
-  const [filter, set] = useState('All balls')
-  const rows = balls.filter(b => filter === 'Wickets' ? b.wicketType :
-    filter === 'Boundaries' ? b.batRuns >= 4 : true).reverse()
-  return <section className="feed" aria-label="Ball-by-ball feed">
+  const [filter, set] = useState('All')
+  const [expanded, expand] = useState(false)
+  const current = balls.at(-1)?.innings
+  useEffect(()=>expand(false),[current,balls.at(-1)?.gameId])
+  const rows = balls.filter(b=>b.innings===current && (filter==='Wickets' ? b.wicketType :
+    filter==='Boundaries' ? b.batRuns>=4 : filter==='AI Key' ? commentary.lines.get(b.seq)?.line : true)).reverse()
+  const groups = new Map<string, Ball[]>()
+  for (const b of balls) {
+    const id = b.innings+'-'+b.over
+    if (!groups.has(id)) groups.set(id,[])
+    groups.get(id)!.push(b)
+  }
+  const history = [...groups.values()].reverse().filter(g=>g[0]!.innings!==current)
+  function overSummary(group: Ball[]) {
+    const end = group.at(-1)!
+    return <><span>END OF OVER {end.over} ({end.battingTeam}): {end.score.runs}/{end.score.wickets}</span>
+      <span>{group.map(b=>b.wicketType?'W':b.runs || '•').join(' · ')} ({plural(group.reduce((n,b)=>n+b.runs,0))})</span></>
+  }
+  const short = (id:string) => name(id).replace(/^(.)[^ ]+ /,'$1. ')
+  function delivery(b:Ball, latest:boolean) {
+    const line = commentary.lines.get(b.seq)
+    return <li key={b.seq} data-seq={b.seq}>
+      {filter==='All' && b.innings===current && (b.inningsComplete || b.legal && b.ballInOver===6) &&
+        <div className="bar mono over-end">{overSummary(groups.get(b.innings+'-'+b.over)!)}</div>}
+      <Chip ball={b}/>
+      <div>
+        <div className="bar"><strong>{number(b)} · {short(b.bowlerId)} to {short(b.strikerId)}</strong>
+          {latest && <span className="mono good wide">{b.battingTeam} {b.score.runs}/{b.score.wickets}</span>}</div>
+        <p data-ai={line?.line?'ready':undefined}>{line?.line
+          ? (voice==='Professional'?'AI':voice+' template')+' · '+adapt(b,line.line,voice)
+          : summary(b)+(b.freeHit?' · Free hit':'')+' · '+b.battingTeam+' '+b.score.runs+'/'+b.score.wickets+' after '+b.score.overs+' overs.'}</p>
+        {latest && <div className="mono detail">{b.score.runRate.toFixed(2)} CRR · Attempt {b.attemptInOver} · #{b.seq}
+          {commentary.enabled && !line?.line && (line?.status==='FAILED'?' · Commentary unavailable':' · Commentary pending')}</div>}
+        <Totals values={counts[b.seq]}/>
+      </div>
+    </li>
+  }
+  const filters = ['All','Boundaries','Wickets','AI Key']
+  return <section className={'feed'+(expanded?' expanded':'')} aria-label="Ball-by-ball feed">
     <div className="bar">
-      <h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 13h5l4-10 4 18 4-11 2 3h3"/></svg>Ball by ball</h2>
-      <select aria-label="Filter deliveries" value={filter} onChange={e => set(e.target.value)}>
-        <option>All balls</option><option>Boundaries</option><option>Wickets</option>
+      <h2>Play-by-Play</h2>
+      <div className="segments wide" aria-label="Commentary filters">
+        {filters.map(f=><button key={f} aria-pressed={f===filter} onClick={()=>set(f)}>{f}</button>)}
+      </div>
+      <select className="narrow" aria-label="Filter deliveries" value={filter} onChange={e=>set(e.target.value)}>
+        {filters.map(f=><option key={f}>{f}</option>)}
       </select>
     </div>
-    {commentary.enabled && <div className="empty">Commentary <select aria-label="Commentary style" value={voice} onChange={e=>{
+    {!rows.length && <p>{filter==='All'?'Waiting for the first delivery.':'No matching deliveries in this innings yet.'}</p>}
+    <ol aria-label="Deliveries, newest first">{rows.map((b,i)=>delivery(b,i===0))}</ol>
+    {(rows.length>3 || history.length>0) && <button className="narrow" aria-expanded={expanded} onClick={()=>expand(!expanded)}>
+      {expanded?'Latest three':'More deliveries & over history'}</button>}
+    {filter==='All' && history.length>0 && <div className="history">
+      {history.map(group=>{
+        const end=group.at(-1)!
+        return <details key={end.seq}>
+          <summary className="mono">{overSummary(group)}</summary>
+          <ol>{group.map(b=>delivery(b,false))}</ol>
+        </details>
+      })}
+    </div>}
+    {commentary.enabled ? <div className="style-picker">Commentary <select aria-label="Commentary style" value={voice} onChange={e=>{
       switchVoice(e.target.value)
       try { localStorage.setItem('commentaryVoice',e.target.value) } catch { /* In-memory preference */ }
     }}>{voices.map(v=><option key={v}>{v}</option>)}</select>
       {voice!=='Professional' && <p>Style templates use recorded facts. Extra AI generation is off.</p>}
-    </div>}
-    {!commentary.enabled && <p className="empty">AI commentary paused · Showing recorded play</p>}
-    {rows.length === 0 ? <p className="empty">{filter === 'All balls' ? 'Waiting for the first delivery.' :
-      'No ' + filter.toLowerCase() + ' in this innings yet.'}</p> :
-      <ol tabIndex={0} aria-label="Deliveries, newest first">{rows.map(b =>
-        <li key={b.seq} data-seq={b.seq}>
-          <span className="over">{number(b)}</span>
-          <Chip ball={b} />
-          <div>
-            <strong>{summary(b)}{b.freeHit && ' · Free hit'}</strong>
-            <p>{name(b.bowlerId)} to {name(b.strikerId)}</p>
-            <Totals values={counts[b.seq]}/>
-            {commentary.lines.get(b.seq)?.line
-              ? <p data-ai="ready">{voice==='Professional'?'AI':voice+' template'} · {adapt(b,commentary.lines.get(b.seq)!.line!,voice)}</p>
-              : commentary.enabled && <small>{commentary.lines.get(b.seq)?.status === 'FAILED'
-                ? 'Commentary unavailable' : 'Commentary pending'}</small>}
-          </div>
-          <span className="total">{b.score.runs}/{b.score.wickets}</span>
-        </li>)}</ol>}
+    </div> : <small>Recorded play · AI commentary paused</small>}
   </section>
 }

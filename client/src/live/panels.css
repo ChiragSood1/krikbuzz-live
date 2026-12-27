@@ -1,0 +1,114 @@
+.players .toggle {background:none;border:0;padding:4px 0;color:var(--action);font-size:13px;font-weight:600}
+table {border-collapse:collapse;width:100%;text-align:right;font:600 13px/18px var(--mono)}
+th,td {padding:8px 0;color:var(--muted)}
+th:first-child {text-align:left}
+thead th {font:500 12px/16px var(--mono);padding:1px 0 5px;border-bottom:1px solid var(--line)}
+thead th:first-child {text-transform:uppercase}
+tbody th {font:400 14px/20px var(--body)}
+tbody tr+tr {border-top:1px solid var(--rule)}
+tbody th:has(.strike),.bowler tbody th {color:var(--ink);font:600 16px/22px var(--body)}
+th:has(.strike)::before {content:'';display:inline-block;width:8px;height:8px;background:var(--green);border-radius:50%;margin-right:4px}
+tbody td:first-of-type,tbody td:last-child {color:var(--ink)}
+.bowler {border-top:1px solid var(--rule)}
+.bowler thead {position:absolute;clip-path:inset(50%)}
+.bowler th,.bowler td {padding-bottom:0}
+.bowler th::before {content:'BOWLER';color:var(--muted);font:500 12px var(--body);margin-right:8px}
+.bowler td {width:1%;white-space:nowrap}
+.bowler td+td::before {content:'–'}
+.bowler td:last-child::before {content:' · Econ ';white-space:pre}
+.innings,.choices,.emotes {display:flex;gap:4px}
+.feed .bar,.players .bar,.stand .bar,.picks .bar,.trends .bar {flex-wrap:wrap}
+.feed li {display:flex;gap:16px;padding:16px 0}
+.feed li+li,.history details {border-top:1px solid var(--rule)}
+.feed li>div {flex:1}
+.feed .chip {flex:none;width:32px;height:32px;font:600 13px var(--mono)}
+.feed strong {font:600 16px/22px var(--body)}
+.feed li p,.feed .detail {margin-top:4px;color:var(--muted)}
+.feed .detail {color:#99a1b4}
+.feed .good {padding:4px 8px;border-radius:99px;background:var(--high)}
+.history summary {padding-block:10px}
+.history summary span {float:right}
+.history summary::after {content:'';display:block;clear:both}
+.feature p {color:var(--muted)}
+.feature ol {max-height:240px;overflow:auto}
+.feature summary {padding:6px 0}
+.feature details details {padding-left:8px}
+.feature:is(.picks,.community,#ask,.reactions,.timeline,#profile,[aria-label="Innings summaries"],[aria-label="Fan battle"]) {gap:8px}
+.feature :is(p,div):empty {display:none}
+.community .bar {flex-wrap:wrap}
+.community ol li+li {border-top:1px solid var(--rule)}
+.community #ranks {display:grid;gap:8px}
+#ranks summary {font:500 13px/18px var(--mono)}
+#ranks summary b {float:right}
+.feature form {display:flex;gap:4px;align-items:center}
+.feature input:not([type=checkbox]) {flex:1;border-radius:99px;background:var(--surface);border:1px solid var(--line);color:inherit;font:inherit;padding:4px 16px}
+.feature input::placeholder {color:#99a1b4}
+.suggestions {display:flex;gap:4px;flex-wrap:wrap}
+.suggestions button {padding:4px 8px;color:var(--muted)}
+.answer {background:var(--surface);border-radius:8px;border:1px solid var(--rule);padding:8px}
+.answer summary {padding-bottom:0}
+#ask .bar {flex-wrap:wrap}
+#ask .bar p {max-width:100%;font-size:12px}
+#ask .voice {padding:6px;min-width:32px;min-height:32px}
+#ask .bar p:has([role=log]:not(:empty)) {display:flex;align-items:center;gap:6px}
+#ask .voice[aria-pressed=true] {color:var(--ink);background:#87272c;animation:pulse 1s infinite alternate}
+@keyframes pulse {to {box-shadow:0 0 0 4px #ff453a38}}
+.choices button {flex:1;background:var(--surface);color:var(--muted);font:500 12px/16px var(--mono);padding:9px 2px;border-radius:8px}
+.choices small {display:block}
+.feature .choices button[aria-pressed=true] {background:var(--high);color:var(--ink);box-shadow:inset 0 0 0 1px var(--action);border-color:var(--action)}
+.crowd {background:var(--surface);padding:12px;border-radius:8px}
+.victory b {color:var(--green)}
+.emotes {flex-wrap:wrap}
+.emotes button {flex:1;padding:6px;font-size:18px}
+.emotes small {display:block}
+.pop {animation:enter .25s}
+.timeline li button {margin:4px 0;text-align:left;border-radius:8px}
+.medal {display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.medal svg {width:36px;flex:none;color:var(--outline)}
+.medal[data-earned=true] svg {color:var(--blue)}
+@keyframes enter {from{opacity:.5;transform:translateY(3px)}}
+@media(max-width:1023px) {
+  .feed,.players {gap:8px!important}
+  .feed li {gap:8px;padding:8px 0}
+  .feed .chip {width:28px;height:28px;font-size:12px}
+  .feed strong {font:600 13px/18px var(--body)}
+  .feed .detail {color:var(--green)}
+  .feed:not(.expanded)>ol>li:nth-child(n+4) {display:none}
+  .feed .history {max-height:155px;overflow:auto}
+  .feed select {padding-inline:6px}
+  .feed>.bar select {background:transparent;color:var(--muted);border:0}
+  #ask h2,.picks h2 {font:700 16px/22px var(--head)}
+  .answer {padding:0;background:none;border:0;color:var(--muted)}
+  .bowler th::before {display:block}
+  .bowler tbody th,tbody th:has(.strike) {font-size:14px}
+  table {font-size:12px}
+  .feature input:not([type=checkbox]) {font-size:16px}
+  .choices button {padding-block:12px}
+  .community .segments a {padding-inline:12px}
+  .history summary span {float:none;display:block}
+}
+@media(max-width:365px) {
+  .bowler td:last-child::before {content:' · '}
+  .players table {font-size:11px}
+  .players th {max-width:78px}
+  .feed>.bar select {width:82px}
+}
+.feed li {flex-wrap:wrap}
+.feed li>.over-end {flex-basis:100%;font-size:12px}
+.expand-chart {background:none;color:inherit;font:inherit;letter-spacing:inherit;border:0;padding:0;text-align:left}
+.breakdown {display:grid;gap:8px}
+.feed>ol:empty {display:none}
+@media(max-width:1023px) {
+  .feed:not(.expanded) :is(.history,.over-end) {display:none}
+  .feed>small,.style-picker {font-size:12px}
+  .feed button.narrow {background:none;border:0;padding:0;color:var(--action);text-align:left}
+  .feed>small {line-height:16px}
+  #ask .suggestions {order:2}
+}
+@media(max-width:1023px) {
+  .feed>small {display:none}
+  .feed.expanded>small {display:block}
+  .feed .bar>select {height:26px}
+  .feed .detail {color:var(--green)}
+  .feed:not(.expanded) li:nth-child(n+4) {display:none}
+}

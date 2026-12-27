@@ -26,12 +26,12 @@
 
 button.primary {
   background: var(--action);
-  color: white;
+  color: var(--on-action);
   border-color: var(--action);
   font-weight: 700;
 }
 
-button.primary:enabled:hover { background: #12339d; }
+button.primary:enabled:hover { background: #c4daff; }
 button.primary:disabled { color: #f4f5f8; background: #52617a; }
 .identity { min-width: 0; }
 .identity span { font-size: 0.875rem; }
@@ -41,11 +41,11 @@ dialog {
   box-sizing: border-box;
   width: min(26rem, 94vw);
   max-height: 94dvh;
-  border: 1px solid transparent;
+  border: 1px solid var(--line);
   border-radius: 1.25rem;
   padding: clamp(1rem, 5vw, 1.75rem);
   color: inherit;
-  background: white;
+  background: var(--low);
 }
 
 dialog::backdrop { background: rgb(3 9 15 / 84%); }
@@ -88,7 +88,7 @@ dialog input {
   box-sizing: border-box;
   border-radius: 0.625rem;
   border: 1px solid #5d7180;
-  background: white;
+  background: var(--low);
   color: inherit;
   display: block;
   margin-top: 0.375rem;
@@ -101,7 +101,7 @@ dialog input:focus-visible { outline: 2px solid var(--action); outline-offset: 2
 .password input { padding-right: 4.5rem; }
 .password button { position: absolute; inset: 1px 1px 1px auto; }
 .account small { display: block; margin-top: 0.4rem; }
-.account .error { color: var(--live); font-size: 0.9375rem; }
-.switch { margin-top: 0.75rem; width: 100%; color: var(--action); }
-.switch:hover, .password button:hover { text-decoration: underline; }
-.close:hover { background: #eef2ff; }
+.account .error { color: #ffb4ab; font-size: 0.9375rem; }
+button.switch { margin-top: 0.75rem; width: 100%; color: var(--action); }
+button.switch:hover, .password button:hover { text-decoration: underline; }
+.close:hover { background: var(--high); }

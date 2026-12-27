@@ -1,0 +1,71 @@
+.match {
+  --bat:var(--green);--field:var(--blue);
+  background:linear-gradient(90deg,color-mix(in srgb,var(--bat) 10%,transparent),var(--low),color-mix(in srgb,var(--field) 10%,transparent));
+  border-radius:20px;border:1px solid var(--line);padding:var(--inset);
+}
+.match[data-team="JAI"] {--bat:var(--blue);--field:var(--green)}
+.tag {display:inline-flex;align-items:center;border-radius:99px;background:var(--high);border:1px solid var(--line);padding:4px 8px;font:500 12px/16px var(--body)}
+.tag i {margin-right:4px}
+.sides {display:grid;grid-template-columns:repeat(12,1fr);gap:24px;align-items:center}
+.sides>.bar {grid-column:span 5}
+.team {display:flex;align-items:center;gap:16px}
+.crest {flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:16px;
+  color:var(--bat);background:color-mix(in srgb,currentColor 20%,transparent);border:1px solid color-mix(in srgb,currentColor 40%,transparent);font:700 20px var(--head)}
+.opponent .crest {color:var(--field)}
+.team small {letter-spacing:.6px;text-transform:uppercase}
+.batting small {color:var(--bat)}
+.match[data-team="JAI"] .batting small {color:#70bbff}
+.batting h2,.opscore {font:700 28px/34px var(--head);letter-spacing:-.4px}
+.score,.opponent {text-align:right}
+.score strong {display:block;font:700 48px/52px var(--head);letter-spacing:-1px}
+.opscore {color:var(--muted)}
+.sides .mono {font:600 13px/18px var(--mono);letter-spacing:0}
+.equation {grid-column:span 2;text-align:center;background:#1c2027b3;border:1px solid var(--rule);border-radius:16px;padding:4px 8px;font:600 13px/18px var(--body)}
+.equation .wide {display:block;color:var(--muted);font:500 12px/16px var(--body)}
+.activity {padding-top:8px;border-top:1px solid var(--rule)}
+.progress {flex:1;max-width:448px}
+.track {display:flex;overflow:hidden;border-radius:99px;height:8px;margin-top:4px;background:var(--high)}
+.track i {background:var(--bat,var(--green));transition:width .22s}
+.track i+i {background:var(--blue)}
+.recent,.balls {display:flex;align-items:center;gap:8px}
+.balls {gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.recent button {padding:0;border:none;border-radius:8px;background:transparent}
+.chip {display:inline-grid;place-items:center;min-width:28px;height:28px;border-radius:8px;padding:0 3px;background:var(--high);border:1px solid var(--line);font:500 12px var(--mono)}
+.slot {color:#99a1b4;background:var(--surface)}
+.balls button:last-of-type .chip,.feed>ol>li:first-child .chip {background:var(--blue);color:#001e43;font-weight:700}
+.chip:is(.four,.six,.extra,.out) {background:var(--gold)!important;color:#10131b!important}
+.chip.extra {background:var(--action)!important}
+.chip.out {background:var(--live)!important}
+.delivery-detail {text-align:left;font:400 14px/24px var(--body)}
+@media(max-width:1140px) {
+  .team {gap:8px}
+  .batting h2,.opscore {font-size:23px}
+  .score strong {font-size:40px}
+}
+@media(max-width:1023px) {
+  .match {background:linear-gradient(color-mix(in srgb,var(--bat) 10%,transparent),var(--low))}
+  .tag {border:0}
+  .sides {display:flex;flex-direction:column;align-items:stretch;gap:16px}
+  .batting h2 {font:700 16px/22px var(--head);letter-spacing:0}
+  .batting .team small.narrow {display:block!important}
+  .team small {letter-spacing:.2px;text-transform:none}
+  .crest {width:40px;height:40px;font-size:16px}
+  .score strong {font:700 32px/36px var(--head);letter-spacing:-.5px}
+  .field,.opponent {flex-direction:row-reverse}
+  .field {padding-top:4px;border-top:1px solid var(--rule)}
+  .opponent h2 {font:400 14px/20px var(--body);color:var(--muted)}
+  .opponent .crest {width:32px;height:32px;border-radius:8px;font-size:13px}
+  .opscore {font:600 13px/18px var(--mono);letter-spacing:0}
+  .equation {order:3;display:flex;align-items:center;flex-wrap:wrap;text-align:left;border:0;border-radius:8px;font:500 12px/16px var(--mono)}
+  .equation .balls-left {margin-left:4px}
+  .equation span:last-child {margin-left:auto;color:var(--muted)}
+  .activity {padding:0;border:none}
+  .recent {width:100%;justify-content:space-between}
+  .recent>.mono {flex:none}
+  .chip {min-width:24px;height:24px;border:0}
+}
+@media(max-width:355px) {
+  .match {padding:12px}
+  .equation {padding-inline:4px;font-size:11px}
+  .score strong {font-size:28px}
+}

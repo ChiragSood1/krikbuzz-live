@@ -51,10 +51,11 @@ export function Account({ session, setSession, mode, setMode }: Props) {
       {session ? (
         <>
           <div className="identity">
-            <span>{session.user.role === 'admin' ? 'Admin' : 'Fan'} · Signed in</span>
+            <b aria-hidden="true">{session.user.name[0]?.toUpperCase()}</b>
+            <span className="sr-only">{session.user.role === 'admin' ? 'Admin' : 'Fan'} · Signed in</span>
             <h2>{session.user.role==='fan' ? <a href="#profile">{session.user.name}</a> : session.user.name}</h2>
           </div>
-          <button type="button" ref={action} onClick={logout}>Sign out</button>
+          <button type="button" aria-label="Sign out" title="Sign out" ref={action} onClick={logout}><span className="symbol" aria-hidden="true">logout</span></button>
           {logoutError && <span className="expired" role="alert">Reconnect to sign out</span>}
         </>
       ) : (
@@ -66,7 +67,7 @@ export function Account({ session, setSession, mode, setMode }: Props) {
             <button className="login" type="button" ref={action} onClick={() => setMode('login')}>
               Sign in
             </button>
-            <button type="button" className="primary" onClick={() => setMode('signup')}>Create account</button>
+            <button type="button" className="primary" onClick={() => setMode('signup')} aria-label="Create account" title="Create account"><span className="symbol" aria-hidden="true">person_add</span></button>
           </div>
         </>
       )}

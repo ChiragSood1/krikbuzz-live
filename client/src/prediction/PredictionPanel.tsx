@@ -1,3 +1,5 @@
+import { Chat } from '../chat/Chat'
+import { useDestination } from '../live/Navigation'
 import { Battle } from './Battle'
 import { Profile } from './Profile'
 import { useState } from 'react'
@@ -5,7 +7,6 @@ import { api } from '../api'
 import type { Ball } from '../live/model'
 import { key, usePredictions } from './usePredictions'
 import type { Props, Pick, Row } from './usePredictions'
-import './features.css'
 
 function Crowd({ pick }: { pick: Pick }) {
   const votes = pick.votes ?? []
@@ -63,35 +64,50 @@ export function PredictionPanel(props: Props) {
   const settled = history.filter(p => p.status === 'SETTLED')
   const ready = board && key(board.nextPrediction) === key(target)
   const votes = ready ? board.community.reduce((n, v) => n + v.count, 0) : 0
-  return <div className="features rail">
-    <section className="feature" aria-label="Predictions">
-      <h2><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="13" r="9"/><circle cx="11" cy="13" r="5"/><path d="M11 13 22 2m-4 0v4h4"/></svg>Predict the over</h2>
-      {settled[0] && <p aria-live="polite">Last pick · Game {settled[0].gameId} · I{settled[0].innings} O{settled[0].over}
-        {' · '}{settled[0].actualRuns} runs · <b>+{settled[0].points} pts</b></p>}
-      {settled[0]?.crowdWin && <div key={key(settled[0])} className="victory" aria-live="polite">
-        <Crowd pick={settled[0]}/>
-      </div>}
-      {target ? <p>Game {target.gameId} · Innings {target.innings} · Over {target.over} · Runs including extras</p>
-        : <p>Locked until the next game.</p>}
+  const [choice,choose] = useState<{over:string;bucket:string}>()
+  const page = useDestination()
+  const ranks = page==='ranks'
+  const bucket = selected?.bucket ?? (choice?.over===key(target) ? choice?.bucket : undefined)
+  const blocked = busy || !live || !!selected || !!error || !ready || !target
+  return <>
+    <section className="feature picks" id="predict" aria-label="Predictions">
+      <div className="bar mono"><span>{target ? 'NEXT OVER · I'+target.innings+' O'+target.over : 'PREDICTIONS CLOSED'}</span>
+        {board?.personal && <span className="accent">{board.personal.points} pts · {board.personal.accuracy ?? '–'}% · {board.personal.streak}W</span>}</div>
+      <h2>How many runs will the next over produce?</h2>
+      {!target && <p>Locked until the next game.</p>}
       {!live && <p>Predictions paused while reconnecting.</p>}
       {error && <p>{error} <button onClick={reload}>Retry rankings</button></p>}
       {target && !ready && !error && <p>Updating votes…</p>}
-      {target && ready && <>
-        <div className="choices" aria-label="Prediction options">
-          {board.community.map(v => <button key={v.bucket} aria-pressed={v.bucket === selected?.bucket}
-            disabled={busy || !live || !!selected || session?.user.role !== 'fan' || !!error}
-            onClick={() => submit(v.bucket)}>{v.bucket}{votes > 0 && <small>{v.percentage}%</small>}</button>)}
-        </div>
-        <p>{votes ? votes + (votes === 1 ? ' fan voted' : ' fans voted') : 'No votes yet'} · {selected
-          ? 'Submitted ' + selected.bucket : '10 exact · 3 adjacent · 0 opposite'}</p>
-      </>}
-      {!session && <button disabled={!live} onClick={signIn}>Sign in to predict</button>}
-      <div aria-live="polite">{busy ? 'Saving…' : notice}</div>
+      {target && ready && <div className="choices" aria-label="Prediction options">
+        {board.community.map(v => <button key={v.bucket} aria-pressed={v.bucket===bucket}
+          disabled={blocked || session?.user.role==='admin'}
+          onClick={()=>choose({over:key(target),bucket:v.bucket})}>{v.bucket}{votes>0 && ' ('+v.percentage+'%)'}</button>)}
+      </div>}
+      <div className="bar">
+        <span className="mono">{votes ? votes+(votes===1?' fan voted':' fans voted') : 'No votes yet'}
+          {settled[0] && <span className="good"> · Last +{settled[0].points} pts</span>}</span>
+        {!session ? <button className="primary" disabled={!live} onClick={signIn}>Sign in to predict</button> :
+          session.user.role==='fan' && <button className="primary" disabled={blocked || !bucket}
+          onClick={()=>bucket && submit(bucket)}>{selected?'Submitted '+selected.bucket:busy?'Saving…':'Lock Prediction'}</button>}
+      </div>
+      <div aria-live="polite">{notice}</div>
+      {settled[0]?.crowdWin && <div className="victory"><Crowd pick={settled[0]}/></div>}
+      <details><summary>Scoring · 10 exact · 3 adjacent · 0 opposite</summary>
+        {target && <p>Game {target.gameId} · Innings {target.innings} · Over {target.over} · Runs including extras</p>}
+        <p>Beat the Crowd by picking exactly when the unique favourite misses. At least five votes required.</p>
+      </details>
       {history.filter(p => p.status === 'PENDING' && key(p) !== key(target)).map(p =>
         <p key={key(p)}>Locked · I{p.innings} O{p.over} · {p.bucket} runs</p>)}
       {settled[0] && <PredictionResult key={key(settled[0])} pick={settled[0]} />}
     </section>
-    <section className="feature" id="ranks" aria-label="Leaderboard">
+    <div className="feature community" id="community">
+      <div className="bar">
+        <div className="segments"><a href="#chat" aria-current={!ranks?'location':undefined}>Fan Chat</a>
+          <a href="#ranks" aria-current={ranks?'location':undefined}>Leaderboard</a></div>
+        {board?.personal && <span className="mono accent">You: #{board.personal.rank}</span>}
+      </div>
+      <div hidden={ranks}><Chat token={session?.token} signIn={signIn} live={live} events={props.events}/></div>
+      <section hidden={!ranks} id="ranks" aria-label="Leaderboard">
       <h2>Leaderboard · Game {props.game}</h2>
       {board?.personal && <PersonalStats row={board.personal} />}
       {board ? <Leaderboard rows={board.rankings} /> : <p>{live ? error || 'Loading standings…' : 'Reconnect for standings'}</p>}
@@ -102,8 +118,9 @@ export function PredictionPanel(props: Props) {
           <p key={key(p)}>Game {p.gameId} · I{p.innings} O{p.over} · {p.bucket} · {p.status === 'VOID' ? 'Void — over never started' : 'Pending'}</p>)}
       </details>}
     </section>
+    </div>
     {board?.sides && <Battle key={props.game} board={board} props={props} reload={reload}/>}
     {session?.user.role==='fan'  && board && <Profile session={session} live={live}
       activity={[props.game,key(history[0]??null),history[0]?.status,board.personal?.settled].join(':')}/>}
-  </div>
+  </>
 }

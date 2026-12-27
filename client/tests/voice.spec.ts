@@ -12,7 +12,7 @@ test('speech denial and editable retry without auto-send', async ({page}) => {
     } })
   })
   await page.goto('/')
-  const voice = page.getByText('Voice question',{exact:true})
+  const voice = page.locator('button.voice')
   await voice.click()
   await expect(page.getByText(/permission denied/)).toBeVisible()
   await voice.click()

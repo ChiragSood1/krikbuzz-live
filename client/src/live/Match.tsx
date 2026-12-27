@@ -4,8 +4,8 @@ import { Away, Insights } from './Insights'
 import { Digests } from "../ai/Digests"
 import { Ask } from "../ai/Ask"
 import { useCommentary } from '../ai/useCommentary'
-import { Chat } from "../chat/Chat"
-import { useEffect, useState } from 'react'
+import { Navigation } from './Navigation'
+import { useEffect } from 'react'
 import { Feed, Recent } from './Deliveries'
 import { Players, rate } from './Players'
 import { useMatch } from './useMatch'
@@ -13,31 +13,19 @@ import { useMatch } from './useMatch'
 import type { Session } from '../auth/session'
 import { PredictionPanel } from '../prediction/PredictionPanel'
 
-function Tabs({ score }: { score: string }) {
-  const [active, set] = useState('live')
+export function Match({ session, signIn, feed, page }: {
+  session: Session | null; signIn: () => void; feed: ReturnType<typeof useMatch>; page:string
+}) {
+  const { view, events, status, stored, shell, retry } = feed
+  const ready = !!view
   useEffect(() => {
-    const update = () => set(location.hash.slice(1) || 'live')
-    update()
-    window.addEventListener('hashchange', update)
-    return () => window.removeEventListener('hashchange', update)
-  }, [])
-  return <nav className="match-nav" aria-label="Match sections">
-    {['Live','Scorecard','Chat','Ranks','Ask'].map((label,i) => {
-      const id = ['live','card','chat','ranks','ask'][i]!
-      return <a key={id} href={'#'+id} aria-current={id === active ? 'location' : undefined}>
-        {label}{!i && <span>{score}</span>}
-      </a>
-    })}
-  </nav>
-}
-
-export function Match({ session, signIn }: { session: Session | null; signIn: () => void }) {
-  const { view, events, status, stored, shell, retry } = useMatch()
+    if (!ready || !location.hash || location.hash.startsWith('#ball/')) return
+    const id = matchMedia('(max-width: 1023px)').matches && page !== 'profile' ? 'live' : page
+    document.getElementById(id)?.scrollIntoView()
+  },[page,ready])
   const commentary = useCommentary(events, status === 'Live')
   const counts = useReactions(events,view?.snapshot.game.gameId ?? 0,status==='Live')
-  const light = <span aria-live="polite" data-connection={status}>{status}</span>
   if (!view) return <section className="loading">
-    {light}
     <h2>{status === 'Connecting' ? 'Loading the match…' : status === 'Offline' ? 'No saved scorecard. Connect once to save a match.' : 'Waiting for the match feed'}</h2>
     {status !== 'Connecting' && <button onClick={retry}>Retry match</button>}
   </section>
@@ -52,61 +40,76 @@ export function Match({ session, signIn }: { session: Session | null; signIn: ()
   const recent = balls.filter(b => b.gameId === gameId && b.innings === s.innings)
   const winner = result?.winner === first.id ? first : second
   const unit = result?.by === 'WICKETS' ? 'wicket' : 'run'
-  const equation = result ? result.by === 'TIE' ? 'Match tied' :
-    winner.name + ' won by ' + result.margin + ' ' + unit + (result.margin === 1 ? '' : 's') :
-    target ? <>Need <b>{runsNeeded}</b> {runsNeeded === 1 ? 'run' : 'runs'} from <b>{ballsRemaining}</b> {ballsRemaining === 1 ? 'ball' : 'balls'}</> :
-    <><b>{ballsRemaining}</b> {ballsRemaining === 1 ? 'ball' : 'balls'} remaining</>
-  return <div data-cursor={s.seq} data-game={gameId} data-innings={s.innings}>
-    <Tabs score={bat.id+' '+runs+'/'+wickets}/>
-    <section id="live" tabIndex={-1} className="match" aria-label="Live match">
-      <div className="pitch">
-        <div className="meta small">
-          {light}<span>Game {gameId}</span><span>{oversPerInnings} overs</span><span>Simulated</span>
-        </div>
-        <div className="sides">
-          <div className="team">
-            <h2>{bat.name}</h2>
-            <span>{result ? 'Result' : s.innings === 1 ? '1st innings' : '2nd innings'}</span>
+  const outcome = result && (result.by === 'TIE' ? 'Match tied' :
+    winner.name + ' won by ' + result.margin + ' ' + unit + (result.margin === 1 ? '' : 's'))
+  const progress = target ? Math.round(100*runs/target) : Math.round(100*s.score.legalBalls/(6*oversPerInnings))
+  const live = status==='Live'
+  const initials = (label:string) => label.split(' ').map(w=>w[0]).join('')
+  const gameBalls = balls.filter(b=>b.gameId===gameId)
+  return <div className="hub" data-page={page} data-cursor={s.seq} data-game={gameId} data-innings={s.innings}>
+    {(!live || stored===false) && <div className="bar warning">
+      <span>{!live && view.savedAt && <>Last updated {new Date(view.savedAt).toLocaleString()} · Read only </>}
+      {stored===false && 'Storage unavailable'}</span>
+      {!live && <button onClick={retry}>Retry sync</button>}
+    </div>}
+    <Away balls={balls} name={name} live={live} seq={s.seq}/>
+    <section id="live" tabIndex={-1} className="match" aria-label="Live match" data-team={bat.id}>
+      <div className="bar meta">
+        <span className="tag"><i className="dot"/>{result?'FINAL':live?'LIVE':'SAVED'} · {s.innings===1?'1ST':'2ND'} INN<span className="wide">INGS · {oversPerInnings}-OVER SIM</span></span>
+        <span className="mono">{target ? <>TARGET <b>{target}</b></> : <>{oversPerInnings}-OVER SIM</>}
+          <span className="wide">　 •　 CRR <b>{rate(runRate)}</b>{target && <>　 •　 RRR <b className="accent">{rate(requiredRunRate)}</b></>}</span>
+        </span>
+      </div>
+      <div className="sides">
+        <div className="bar batting">
+          <div className="team"><b className="crest">{initials(bat.name)}</b>
+            <div><small className="wide">{result?'Result':'Batting Now'}</small><h2>{bat.name}</h2>
+              <small className="narrow">{result?'Final':'Batting'} · {overs} ov</small></div>
           </div>
-          <div className="score">
-            <strong key={runs+"-"+wickets} aria-live="polite" aria-atomic="true">{runs}<span>/</span>{wickets}</strong>
-            <div className="metrics"><span><b>{overs}</b> Ov</span><span>CRR <b>{rate(runRate)}</b></span></div>
-          </div>
-          <div className="team opponent">
-            <h2>vs {field.name}</h2>
-            <span>{target ? opening.runs + '/' + opening.wickets + ' (' + opening.overs + ')' : 'Yet to bat'}</span>
-          </div>
+          <div className="score"><strong key={runs+'-'+wickets} aria-live="polite">{runs}/{wickets}</strong>
+            <div className="wide mono">{overs} overs</div></div>
         </div>
         <div className="equation">
-          <span>{equation}</span>
-          {target !== null && !result && <span>Target <b>{target}</b> · RRR <b>{rate(requiredRunRate)}</b></span>}
-          {s.game.innings.at(-1)?.freeHit && <em>Free hit</em>}
+          {outcome || <><b>{target?'Need '+runsNeeded:ballsRemaining+' balls'}</b>
+          <span className="wide">{target?'from '+ballsRemaining+' balls':'remaining'}</span>
+          <span className="narrow balls-left">{target && ' ('+ballsRemaining+'b)'}</span></>}
+          {s.game.innings.at(-1)?.freeHit && <b className="gold"> Free hit</b>}
+          <span className="narrow">CRR {rate(runRate)}{target && <> · RRR <b className="accent">{rate(requiredRunRate)}</b></>}</span>
+        </div>
+        <div className="bar field">
+          <div className="opscore">{target ? <>{opening.runs}/{opening.wickets}
+            <div className="mono wide">{opening.overs} overs</div><span className="narrow"> ({opening.overs})</span></> : 'Yet to bat'}</div>
+          <div className="team opponent"><div><small className="wide">{target?'1st Innings':'Bowling'}</small><h2>{field.name}</h2></div>
+            <b className="crest">{initials(field.name)}</b></div>
         </div>
       </div>
-      <Recent balls={recent} name={name} />
+      <div className="bar activity">
+        <div className="progress wide"><div className="bar mono"><span>{target?'CHASE':'INNINGS'} PROGRESS</span>
+          <span>{target ? runs+' / '+target+' RUNS' : s.score.legalBalls+' / '+6*oversPerInnings+' BALLS'} ({progress}%)</span></div>
+          <div className="track"><i style={{width:Math.min(100,progress)+'%'}}/></div></div>
+        <Recent balls={recent} name={name}/>
+      </div>
     </section>
-    <p className="empty" data-offline-ready={stored && shell}>
-      {status !== 'Live' && view.savedAt && <>Last updated {new Date(view.savedAt).toLocaleString()} · Read only · </>}
-      {stored === false ? 'Storage unavailable' : stored && shell ? 'Offline scorecard ready' : 'Offline copy unavailable'}
-      {' · #'}{s.seq}
-    </p>
-    <Away balls={balls} name={name} live={status === 'Live'} seq={s.seq}/>
-    <div className="centre">
-    <PredictionPanel teams={[first,second]} key={session?.user.id ?? 'guest'} session={session} signIn={signIn}
-      target={s.nextPrediction} game={gameId} live={status === 'Live'} events={events} />
+    <Navigation variant="switch" page={page}/>
     <div className="columns">
-      <Players key={'players-'+gameId} snapshot={s} name={name} />
-      <Feed counts={counts} commentary={commentary} balls={recent} name={name} />
-      <Reactions key={'reactions-'+gameId} balls={recent} counts={counts} live={status==='Live'} token={session?.token} signIn={signIn}/>
-      <Timeline key={'timeline-'+gameId} balls={balls.filter(b=>b.gameId===gameId)} counts={counts} commentary={commentary} name={name}/>
-      <Insights balls={recent} name={name}/>
+      <div className="left">
+        <Players key={'players-'+gameId} snapshot={s} name={name}/>
+        <Feed counts={counts} commentary={commentary} balls={gameBalls} name={name}/>
+        <div className="extras-panel">
+          <Reactions key={'reactions-'+gameId} balls={recent} counts={counts} live={live} token={session?.token} signIn={signIn}/>
+          <Timeline key={'timeline-'+gameId} balls={gameBalls} counts={counts} commentary={commentary} name={name}/>
+          <Digests live={live} name={name}/>
+        </div>
+      </div>
+      <div className="right">
+        <Insights snapshot={s} balls={recent} name={name}/>
+        <Ask live={live} context={outcome || (target
+          ? bat.name+' need '+runsNeeded+' from '+ballsRemaining+' balls (RRR '+rate(requiredRunRate)+').'
+          : bat.name+' are '+runs+'/'+wickets+' after '+overs+' overs. '+ballsRemaining+' balls left.')}/>
+        <PredictionPanel teams={[first,second]} key={session?.user.id ?? 'guest'} session={session} signIn={signIn}
+          target={s.nextPrediction} game={gameId} live={live} events={events}/>
+      </div>
     </div>
-    <div className="features">
-      <Chat key={session?.user.id ?? "guest"} token={session?.token} signIn={signIn} live={status === "Live"} events={events} />
-      <Ask live={status === "Live"} />
-
-      <Digests live={status === "Live"} name={name} />
-    </div>
-    </div>
+    <p className="storage mono" data-offline-ready={stored && shell}>Game {gameId} · #{s.seq} · {stored && shell ? 'Offline scorecard ready' : 'Offline copy unavailable'}</p>
   </div>
 }

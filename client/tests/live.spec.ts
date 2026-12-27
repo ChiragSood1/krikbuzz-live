@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { Replay } from '../src/live/model'
 import type { Ball, Snapshot } from '../src/live/model'
 
-const live = (page: Page) => expect(page.locator('[data-connection]')).toHaveText('Live', { timeout: 12000 })
+const live = (page: Page) => expect(page.locator('[data-connection=Live]')).toHaveText(/SYNCED \d{2}:\d{2}/, { timeout: 12000 })
 const seq = async (page: Page) => Number(await page.locator('[data-cursor]').getAttribute('data-cursor'))
 
 test('two tabs advance independently, reload and recover exclusively after a disconnect', async ({ page, context, request }) => {
@@ -75,6 +75,7 @@ test('real player tables, feed and delivery detail remain usable at four widths'
   await live(page)
   for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 844 })
+    if (width<1024) await page.locator('.dock a[href="#card"]').click()
     await expect(page.locator('.team h2')).toHaveCount(2)
     await expect(page.getByRole('table')).toHaveCount(2)
     await expect(page.locator('.score strong')).toHaveText(/^\d+\/\d+$/)
@@ -89,6 +90,7 @@ test('real player tables, feed and delivery detail remain usable at four widths'
   await page.getByRole('button', { name: 'Full scorecard' }).click()
   await expect(page.locator('.extras')).toBeVisible()
   await page.getByRole('button', { name: 'Back to live' }).click()
+  await page.locator('.dock a[href="#live"]').click()
   await page.getByRole('combobox', { name: 'Filter deliveries' }).selectOption('Wickets')
   await expect(page.locator('.feed li:not(:has(.out))')).toHaveCount(0)
 })

@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 test('match question shows a fixed evidence cursor, stays readable during play and recovers from outages', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 720 })
   await page.goto('/')
-  await expect(page.locator('[data-connection]')).toHaveText('Live')
+  await expect(page.locator('[data-connection=Live]')).toHaveText(/SYNCED \d{2}:\d{2}/)
   const match = await (await page.request.get('/api/matches/demo')).json()
   const path = '**/api/matches/demo/ask'
   let failed = true

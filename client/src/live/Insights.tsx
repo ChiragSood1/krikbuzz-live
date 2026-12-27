@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { markVisible } from './checkpoint'
 import { api } from '../api'
-import type { Ball } from './model'
+import type { Ball, Snapshot } from './model'
 import './insights.css'
 
 type Props = { balls: Ball[]; name: (id:string)=>string }
@@ -36,6 +36,7 @@ function Evidence({b,name}:{b:Ball;name:Props['name']}) {
 }
 
 export function Away({balls,name,seq,live}:Props & {seq:number;live:boolean}) {
+  const [opened, open] = useState(false)
   const [missed, show] = useState<Ball[]>([])
   const [error, fail] = useState(false)
   const returning = useRef(true)
@@ -58,7 +59,15 @@ export function Away({balls,name,seq,live}:Props & {seq:number;live:boolean}) {
   }, [balls,seq,live])
   if (!missed.length) return error ? <p>Recap unavailable</p> : null
   return <section className="feature away" aria-label="While you were away">
-    <h2>While you were away</h2>
+    <div className="bar">
+      <button className="recap" aria-expanded={opened} onClick={()=>open(!opened)}>
+        <span className="accent"><span className="symbol wide" aria-hidden="true">history</span> While You Were Away</span>
+        <span>{count(missed.length,'delivery','deliveries')} · {count(runs(missed),'run')} · {count(wickets(missed).length,'wicket')} · {count(boundaries(missed).length,'boundary','boundaries')}</span>
+        <span className="wide">{opened?'Close Recap':'View Recap'}</span>
+      </button>
+      <button aria-label="Dismiss summary" onClick={()=>{show([]);open(false)}}><span className="symbol" aria-hidden="true">close</span></button>
+    </div>
+    {opened && <>
     {group(missed,b=>'Game '+b.gameId+' · Innings '+b.innings).map(([label,items])=>{
       const biggest = items.reduce((a,b) => (b.wicketType ? 10 : b.runs) > (a.wicketType ? 10 : a.runs) ? b : a)
       return <div key={label}><p>{label} · #{items[0]!.seq}–{items.at(-1)!.seq}</p>
@@ -69,18 +78,65 @@ export function Away({balls,name,seq,live}:Props & {seq:number;live:boolean}) {
           {items.map(b=><Evidence key={b.seq} b={b} name={name}/>)}</details>
       </div>
     })}
-    <button onClick={()=>{ show([]); document.getElementById('live')?.focus() }}>Return to live</button>
+    <button onClick={()=>{ show([]); document.getElementById('live')?.focus() }}>Return to live</button></>}
   </section>
 }
 
-export function Insights({balls,name}:Props) {
+export function Insights({balls,name,snapshot}:Props & {snapshot:Snapshot}) {
+  const [details, reveal] = useState(false)
+  const stand = snapshot.game.innings.at(-1)!.partnerships.at(-1)!
+  const start = balls.map(b=>!!b.wicketType).lastIndexOf(true)
+  const pair = balls.slice(start+1)
+  const contributions = [stand.batterA,stand.batterB].map(id=>({
+    id, name:name(id).split(' ').at(-1), runs:pair.reduce((n,b)=>n+(b.strikerId===id?b.batRuns:0),0)
+  }))
+  const boundary = boundaries(balls).reduce((n,b)=>n+b.batRuns,0)
+  const total = runs(balls)
+  const share = total ? Math.round(100*boundary/total) : 0
+  const trend = balls.map((b,i)=>({b,value:runs(balls.slice(Math.max(i-5,0),i+1))}))
+  const max = Math.max(1,...trend.map(t=>t.value))
+  const x = (i:number)=>6+148*i/Math.max(1,trend.length-1)
+  const y = (n:number)=>54-40*n/max
+
   const overs = group(balls,b=>String(b.over))
   const high = Math.max(1,...overs.map(([,rows])=>runs(rows)))
   const last = balls.slice(-6)
   const prior = balls.slice(-12,-6)
   const change = runs(last)-runs(prior)
   return <section className="feature trends" aria-label="Match momentum">
-    <h2>Match momentum</h2>
+    <div className="bar"><h2><button className="expand-chart" aria-label="Match Analytics, over details and wicket timeline" aria-expanded={details}
+        onClick={()=>reveal(!details)}>Match Analytics {details?'−':'+'}</button></h2><span className="mono good">LAST SIX: {runs(last)}</span></div>
+    <div>
+      <div className="bar mono"><span className="good">Boundaries {share}%</span><span className="accent">Other runs {total?100-share:0}%</span></div>
+      <div className="track split"><i style={{width:share+'%'}}/><i style={{width:(total?100-share:0)+'%'}}/></div>
+    </div>
+    <div className="charts">
+      <div>RUNS / OVER
+        <svg viewBox="0 0 160 64" role="img" aria-label={'Runs by over '+overs.map(([o,g])=>o+': '+runs(g)).join(', ')}>
+          {overs.map(([o,g],i)=>{
+            const h=40*runs(g)/high
+            return <g key={o}><title>Over {o} · {runs(g)} runs</title>
+              <rect x={6+i*32} y={50-h} width="20" height={h} rx="4" fill={i===overs.length-1?'var(--blue)':'var(--outline)'}/>
+              <text x={16+i*32} y="62" textAnchor="middle">O{o}</text></g>
+          })}
+        </svg>
+      </div>
+      <div>MOMENTUM &amp; WICKET
+        <svg viewBox="0 0 160 64" role="img" aria-label="Runs in the last six attempts at each delivery, wickets marked in red">
+          <path d="M0 36h160" stroke="var(--outline)" strokeDasharray="3 3"/>
+          <polyline stroke="var(--green)" strokeWidth="2.5" fill="none" points={trend.map((t,i)=>x(i)+','+y(t.value)).join(' ')}/>
+          {trend.map(({b,value},i)=>b.wicketType || i===trend.length-1 ?
+            <circle key={b.seq} cx={x(i)} cy={y(value)} r={b.wicketType?4:2.5} fill={b.wicketType?'var(--live)':'var(--green)'}>
+              <title>{b.score.overs} · {value} runs {b.wicketType}</title></circle>:null)}
+        </svg>
+      </div>
+    </div>
+    <div className="stand">
+      <div className="bar mono"><span>Partnership: <b>{stand.runs} ({stand.legalBalls}b)</b></span>
+        <span>{contributions.map(c=>c.name+' '+c.runs).join(' · ')}</span></div>
+      <div className="track">{contributions.map(c=><i key={c.id} style={{width:100*c.runs/Math.max(1,stand.runs)+'%'}}/>)}</div>
+    </div>
+    {details && <div className="breakdown">
     <p>Last {count(last.length,'attempt')} · <b>{count(runs(last),'run')}</b>
       {prior.length===6 && <> · {change>0?'+':''}{change} vs previous six</>}</p>
     <h3>Runs per over</h3>
@@ -93,5 +149,6 @@ export function Insights({balls,name}:Props) {
     <h3>Wicket timeline</h3>
     {!wickets(balls).length && <p>No wickets this innings</p>}
     {wickets(balls).map(b=><Evidence b={b} key={b.seq} name={name}/>)}
+    </div>}
   </section>
 }

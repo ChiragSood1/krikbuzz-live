@@ -289,3 +289,5 @@ The public vercel profile uses 0–4 pooled connections per replica. Allow up to
 For demo, a 500 ms active-room poll watches board version, chat ID and transactional commentary/reaction counters. Changes refresh public data only. These optional events use no ball sequence. HTTP history hydrates reconnects. Polling adds database traffic but avoids session-scoped LISTEN on pooled connections. Additional matches would need independent side cursors. The single-process default retains its existing local event path.
 
 Prepared the root Container configuration and private worker Compose file. Rehearsed worker and web shutdown separately. No hosted deployment or provider calls were made.
+
+Integrated the two approved Concept D references with existing live data and one socket. Used UI UX Pro Max for focus and shared navigation. Verified 82 Java tests, 28 updated browser regressions and responsive checks. No hosted AI trial.

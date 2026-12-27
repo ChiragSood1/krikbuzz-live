@@ -19,6 +19,7 @@ test('two fans receive the same public board and recover private history after r
   const theirs = 'Ravi ' + randomUUID().slice(0, 6)
   try {
     await Promise.all([signup(page, mine), signup(second, theirs)])
+    await page.locator('.dock a[href="#predict"]').click()
     // Wait for an active first half of a regular over to leave time for both HTTP requests.
     await expect.poll(async () => {
       const state = await (await page.request.get('/api/matches/demo')).json()
@@ -28,14 +29,23 @@ test('two fans receive the same public board and recover private history after r
     const panel = page.getByRole('region', { name: 'Predictions' })
     const board = second.getByRole('region', { name: 'Leaderboard' })
     await panel.getByRole('button', { name: /^0-5/ }).click()
+    await panel.getByRole('button',{name:'Lock Prediction'}).click()
     await expect(panel).toContainText('Submitted')
+    await second.locator('.dock a[href="#chat"]').click()
+    await second.locator('.community a[href="#ranks"]').click()
     await expect(board).toContainText(mine, { timeout: 10000 })
     await page.context().setOffline(true)
     await expect(page.locator('[data-connection]')).toHaveText('Offline')
+    await second.locator('.dock a[href="#predict"]').click()
     await second.getByRole('region',{name:'Predictions'}).getByRole('button',{name:/^11\+/}).click()
+    await second.getByRole('button',{name:'Lock Prediction'}).click()
+    await second.locator('.dock a[href="#chat"]').click()
+    await second.locator('.community a[href="#ranks"]').click()
     await expect(board).toContainText(theirs)
     await page.context().setOffline(false)
-    await expect(page.locator('[data-connection]')).toHaveText('Live')
+    await expect(page.locator('[data-connection=Live]')).toHaveText(/SYNCED \d{2}:\d{2}/)
+    await page.locator('.dock a[href="#chat"]').click()
+    await page.locator('.community a[href="#ranks"]').click()
     await expect(page.getByRole('region', { name: 'Leaderboard' })).toContainText(theirs)
     await page.getByText('My recent predictions').click()
     await expect(page.getByRole('region', { name: 'Leaderboard' })).toContainText('0-5')
@@ -70,6 +80,7 @@ test('a reaction reaches a second spectator without advancing their cursor artif
 test('profile shows real badges and support persists across fan session restore', async ({page})=>{
   test.setTimeout(100000)
   await signup(page,'Club member')
+  await page.locator('.dock a[href="#predict"]').click()
   const battle=page.getByRole('region',{name:'Fan battle'})
   await expect.poll(async () => {
     const s=await (await page.request.get('/api/matches/demo')).json()

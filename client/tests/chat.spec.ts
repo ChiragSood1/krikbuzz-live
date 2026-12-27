@@ -9,6 +9,7 @@ test('chat renders untrusted history as text and recovers from the last ID', asy
       [{ name: 'Test', matchId: 'demo', id: 6, text: 'Recovered' }] })
   })
   await page.goto('/')
+  await page.locator('.dock a[href="#chat"]').click()
   const chat = page.getByRole('region', { name: 'Fan chat' })
   await expect(chat).toContainText(text)
   await expect(chat.locator('img')).toHaveCount(0)
