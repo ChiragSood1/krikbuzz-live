@@ -1,3 +1,5 @@
+import rcb from './RCB.svg'
+import mi from './MI.svg'
 import { Timeline } from './Timeline'
 import { Reactions, useReactions } from './Reactions'
 import { Away, Insights } from './Insights'
@@ -39,7 +41,13 @@ export function Match({ session, signIn, feed, page }: {
     winner.name + ' won by ' + result.margin + ' ' + unit + (result.margin === 1 ? '' : 's'))
   const progress = target ? Math.round(100*runs/target) : Math.round(100*s.score.legalBalls/(6*oversPerInnings))
   const live = status==='Live'
-  const initials = (label:string) => label.split(' ').map(w=>w[0]).join('')
+  const replay = first.id==='RCB' && second.id==='MI'
+  const teamLabel = (team:typeof first) => replay
+    ? <h2 aria-label={team.name}><span className="club-name">{team.name}</span><span className="club-code">{team.id}</span></h2>
+    : <h2>{team.name}</h2>
+  const crest = (team:typeof first) => replay
+    ? <img className="crest club" src={team.id==='RCB'?rcb:mi} alt={team.id}/>
+    : <b className="crest">{team.name.split(' ').map(w=>w[0]).join('')}</b>
   const highlights = new Set(digests.rows?.filter(d=>d.gameId===gameId && d.status==='Ready')
     .flatMap(d=>d.highlights.map(h=>h.ball.seq)))
   const gameBalls = balls.filter(b=>b.gameId===gameId)
@@ -53,15 +61,22 @@ export function Match({ session, signIn, feed, page }: {
       <Away balls={balls} name={name} live={live} seq={s.seq}/>
       <section id="live" tabIndex={-1} className="match" aria-label="Live match" data-team={bat.id}>
         <div className="bar meta">
+          {replay ? <>
+            <span className="tag"><i className="dot"/>{result?'FINAL':live?'REPLAY':'SAVED REPLAY'} · {s.innings===1?'1ST':'2ND'} INN</span>
+            <span className="mono fixture"><span className="wide">IPL 2025 · MATCH 21　 •　 WANKHEDE　 •　 </span>7 APR 2025{target && <>　 •　 TARGET <b>{target}</b></>}
+              <span className="wide">　 •　 CRR <b>{rate(runRate)}</b>{target && <>　 •　 RRR <b className="accent">{rate(requiredRunRate)}</b></>}</span>
+            </span>
+          </> : <>
           <span className="tag"><i className="dot"/>{result?'FINAL':live?'LIVE':'SAVED'} · {s.innings===1?'1ST':'2ND'} INN<span className="wide">INGS · {oversPerInnings}-OVER SIM</span></span>
           <span className="mono">{target ? <>TARGET <b>{target}</b></> : <><span className="wide">GAME {gameId}</span><span className="narrow">{oversPerInnings}-OVER SIM</span></>}
             <span className="wide">　 •　 CRR <b>{rate(runRate)}</b>{target && <>　 •　 RRR <b className="accent">{rate(requiredRunRate)}</b></>}</span>
           </span>
+          </>}
         </div>
         <div className="sides">
           <div className="bar batting">
-            <div className="team"><b className="crest">{initials(bat.name)}</b>
-              <div><small className="wide">{result?'Result':'Batting Now'}</small><h2>{bat.name}</h2>
+            <div className="team">{crest(bat)}
+              <div><small className="wide">{result?'Result':'Batting Now'}</small>{teamLabel(bat)}
                 <small className="narrow">{result?'Final':'Batting'} · {overs} ov</small></div>
             </div>
             <div className="score"><strong key={runs+'-'+wickets} aria-live="polite">{runs}/{wickets}</strong>
@@ -77,8 +92,8 @@ export function Match({ session, signIn, feed, page }: {
           <div className="bar field">
             <div className="opscore">{target ? <>{opening.runs}/{opening.wickets}
               <div className="mono wide">{opening.overs} overs</div><span className="narrow"> ({opening.overs})</span></> : 'Yet to bat'}</div>
-            <div className="team opponent"><div><small className="wide">{target?'1st Innings':'Bowling'}</small><h2>{field.name}</h2></div>
-              <b className="crest">{initials(field.name)}</b></div>
+            <div className="team opponent"><div><small className="wide">{target?'1st Innings':'Bowling'}</small>{teamLabel(field)}</div>
+              {crest(field)}</div>
           </div>
         </div>
         <div className="bar activity">
@@ -90,7 +105,7 @@ export function Match({ session, signIn, feed, page }: {
       </section>
     </div>
     {page!=='live' && <a className="ticker bar" href="#live" aria-label={'Return to live match, '+bat.name+' '+runs+' for '+wickets}>
-      <span><i className="dot"/> {bat.name} <b>{runs}/{wickets}</b> <span className="mono">({overs} ov)</span></span>
+      <span><i className="dot"/> {replay ? <>Replay · {bat.id}</> : bat.name} <b>{runs}/{wickets}</b> <span className="mono">({overs} ov)</span></span>
       <span>{outcome || (target ? 'Need '+runsNeeded+' from '+ballsRemaining : ballsRemaining+' balls left')} →</span>
     </a>}
     <Navigation variant="switch" page={page}/>

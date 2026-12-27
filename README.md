@@ -4,11 +4,13 @@ India AI Open 2026 · Full Stack Developer · Build
 
 [Vercel deployment decision and local rehearsal](VERCEL.md) · Public launch pending quota and hosted checks.
 
-Krikbuzz opens directly into a [live simulated match](http://127.0.0.1:8080/). Watch as a guest, inspect player figures and explore the latest deliveries. The scoreboard recovers from disconnects over native WebSockets. Predict the next over and follow the game leaderboard. Read fan chat or sign in to post with moderation enabled. [Configure AI](#chat-and-model-setup) for commentary and Ask the Match. [Architecture and restart behavior](ARCHITECTURE.md)
+Krikbuzz opens directly into a [live-paced RCB–MI replay](http://127.0.0.1:8080/). Watch as a guest, inspect player figures and explore the latest deliveries. The scoreboard recovers from disconnects over native WebSockets. Predict the next over and follow the game leaderboard. Read fan chat or sign in to post with moderation enabled. [Configure AI](#chat-and-model-setup) for commentary and Ask the Match. [Architecture and restart behavior](ARCHITECTURE.md)
 
 ## Release status · 27 December 2026
 
 **Local release candidate.** No public service is running. See the [release runbook](RELEASE.md) for hosted model sizing, HTTPS, credentials and cost. Without a model the feed, predictions, reactions and statistics work. Moderation fails closed, questions are unavailable and AI work remains queued.
+
+Team crests are from the [IPL team directory](https://www.iplt20.com/teams) ([RCB](https://www.iplt20.com/api/team-assets?pathname=static%2Fteams%2F2138%2Ficon-dark.svg), [MI](https://www.iplt20.com/api/team-assets?pathname=static%2Fteams%2F1854%2Ficon-dark.svg)). This independent demo has no affiliation with the IPL or either team. Logo reuse rights have not been verified for public release.
 
 ![Live match and play-by-play from the local simulator](docs/live.png)
 
@@ -333,3 +335,4 @@ Submit `{"innings":1,"over":3,"bucket":"6-10"}` to `POST /api/matches/demo/predi
 | Concept D | Codex · Compared Chrome captures against the approved references and refined spacing, mobile history and chart evidence. AI Key shares the summary query. The final packaged suite passed 31 browser tests. Local socket tests delivered 7500 of 7500 receipts. | Local verification | Public checks pending |
 | SPA | Codex · Hash navigation switches between Live, Scorecard, Predictions, Leaderboard and Profile. The match subscription and floating chat stay mounted across views so navigation preserves the socket and unsent messages. All 32 packaged Chrome tests passed, including history, draft retention and keyboard controls. | Local verification | Public checks pending |
 | RCB–MI replay | Codex · Adapted the Cricsheet fixture and validated all 253 attempts through serialized scorecards. The Maven suite passed 83 tests on the legacy test database. | Local verification | Public checks pending |
+| RCB–MI replay | Codex · Integrated the IPL team crests, replay date and T20 charts. All 33 packaged Chrome tests passed. Checked late first innings, chase and final layouts with recorded scorecards at seven widths. | Local verification | Public checks pending |

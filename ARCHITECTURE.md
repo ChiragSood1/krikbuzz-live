@@ -297,3 +297,5 @@ Compared Chrome captures against the approved references and refined spacing, mo
 Hash navigation switches between Live, Scorecard, Predictions, Leaderboard and Profile. The match subscription and floating chat stay mounted across views so navigation preserves the socket and unsent messages. All 32 packaged Chrome tests passed, including history, draft retention and keyboard controls.
 
 Adapted the Cricsheet fixture and validated all 253 attempts through serialized scorecards. The Maven suite passed 83 tests on the legacy test database.
+
+Integrated the IPL team crests, replay date and T20 charts. All 33 packaged Chrome tests passed. Checked late first innings, chase and final layouts with recorded scorecards at seven widths.

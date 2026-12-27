@@ -102,6 +102,7 @@ export function Insights({balls,name,snapshot,history}:Props & {snapshot:Snapsho
   const currentHigh = Math.max(1,...overs.map(([,rows])=>runs(rows)))
   const chartBalls = snapshot.innings===2 ? history.filter(b=>b.innings===1) : balls
   const chartGroups = group(chartBalls,b=>String(b.over))
+  const step = 160 / Math.max(5,chartGroups.length)
   const high = Math.max(1,...chartGroups.map(([,rows])=>runs(rows)))
   const last = balls.slice(-6)
   const prior = balls.slice(-12,-6)
@@ -119,8 +120,8 @@ export function Insights({balls,name,snapshot,history}:Props & {snapshot:Snapsho
           {chartGroups.map(([o,g],i)=>{
             const h=40*runs(g)/high
             return <g key={o}><title>Over {o} · {runs(g)} runs</title>
-              <rect x={6+i*32} y={50-h} width="20" height={h} rx="4" fill={i===chartGroups.length-1?'var(--blue)':'var(--outline)'}/>
-              <text x={16+i*32} y="62" textAnchor="middle">O{o}</text></g>
+              <rect x={(i+.15)*step} y={50-h} width={step*.7} height={h} rx={Math.min(4,step/4)} fill={i===chartGroups.length-1?'var(--blue)':'var(--outline)'}/>
+              {(chartGroups.length<=5 || i===0 || (i+1)%5===0) && <text x={(i+.5)*step} y="62" textAnchor="middle">{o}</text>}</g>
           })}
         </svg>
       </div>

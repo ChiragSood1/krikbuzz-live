@@ -32,14 +32,14 @@ export type Ball = {
   legal?:boolean; inningsComplete?:boolean; result?:Result | null; outcome: { kind: string }; runs: number; batRuns: number; score: Score
 }
 export type View = { savedAt?: number; schema?: number; snapshot: Snapshot; balls: Ball[] }
-export const historySize = 96
+export const historySize = 256
 
 export function valid(snapshot: Snapshot) {
   return snapshot?.id === 'demo' && Number.isSafeInteger(snapshot.seq) && snapshot.seq >= 0
     && snapshot.game?.innings?.length === snapshot.innings && [1, 2].includes(snapshot.innings)
-    && snapshot.game.innings.every(i => i?.batting?.length === 11 && i.bowling?.length === 5
+    && snapshot.game.innings.every(i => i?.batting?.length === 11 && [5,7].includes(i.bowling?.length)
       && i.partnerships?.length && i.extras && Number.isInteger(i.score?.runs))
-    && snapshot.game.first?.players?.length === 11 && snapshot.game.second?.players?.length === 11
+    && [11,12].includes(snapshot.game.first?.players?.length) && [11,12].includes(snapshot.game.second?.players?.length)
     && Number.isFinite(snapshot.score?.runRate)
 }
 

@@ -27,3 +27,18 @@ test('the packaged demo advances on its own and replays every new delivery', asy
     }
   }
 })
+
+test('the historical T20 identifies both teams and loads both crests', async ({page,request})=>{
+  const {game} = await (await request.get('/api/matches/demo')).json()
+  expect(game.oversPerInnings).toBe(20)
+  expect(game.first.players[1].name).toBe('Virat Kohli')
+  expect(game.second.players[0].name).toBe('Rohit Sharma')
+  await page.goto('/')
+  await expect(page.locator('.match .tag')).toContainText(/REPLAY|FINAL/)
+  await expect(page.locator('.fixture')).toContainText('7 APR 2025')
+  for (const team of ['RCB','MI']) {
+    const logo = page.locator('.match img[alt="'+team+'"]')
+    await expect(logo).toBeVisible()
+    await expect.poll(()=>logo.evaluate(el=>(el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
+  }
+})

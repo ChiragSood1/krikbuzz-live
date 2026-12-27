@@ -69,3 +69,24 @@
   .equation {padding-inline:4px;font-size:11px}
   .score strong {font-size:28px}
 }
+
+.match[data-team="RCB"] {--bat:#ff7881;--field:#6dbaff}
+.match[data-team="MI"] {--bat:#6dbaff;--field:#ff7881}
+.crest.club {object-fit:contain;border:none;background:none;border-radius:0;width:60px;height:60px}
+.match:has(.club) :is(.score,.opscore) {flex:none}
+.fixture {text-align:right}
+.match:has(.club) .team h2 {text-wrap:balance}
+@media(min-width:1024px) {
+  .match:has(.club) .team h2 {max-width:12em;font:700 clamp(19px,1.8vw,25px)/1.12 var(--head)}
+}
+@media(max-width:1023px) {
+  .crest.club {width:42px;height:42px}
+  .match:has(.club) .team h2 {max-width:12em}
+  .match:has(.club) .meta {flex-wrap:wrap;gap:4px}
+  .fixture {margin-left:auto;font-size:11px}
+}
+.club-code {display:none}
+@media(max-width:374px), (min-width:1024px) and (max-width:1140px) {
+  .club-name {display:none}
+  .club-code {display:inline}
+}
