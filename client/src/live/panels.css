@@ -27,7 +27,7 @@ tbody td:first-of-type,tbody td:last-child {color:var(--ink)}
 .feed .detail {color:#99a1b4}
 .feed .good {padding:4px 8px;border-radius:99px;background:var(--high)}
 .history summary {padding-block:10px}
-.history summary span {float:right}
+.history summary span:last-child {float:right;margin-left:8px}
 .history summary::after {content:'';display:block;clear:both}
 .feature p {color:var(--muted)}
 .feature ol {max-height:240px;overflow:auto}
@@ -74,7 +74,6 @@ tbody td:first-of-type,tbody td:last-child {color:var(--ink)}
   .feed strong {font:600 13px/18px var(--body)}
   .feed .detail {color:var(--green)}
   .feed:not(.expanded)>ol>li:nth-child(n+4) {display:none}
-  .feed .history {max-height:155px;overflow:auto}
   .feed select {padding-inline:6px}
   .feed>.bar select {background:transparent;color:var(--muted);border:0}
   #ask h2,.picks h2 {font:700 16px/22px var(--head)}
@@ -85,7 +84,7 @@ tbody td:first-of-type,tbody td:last-child {color:var(--ink)}
   .feature input:not([type=checkbox]) {font-size:16px}
   .choices button {padding-block:12px}
   .community .segments a {padding-inline:12px}
-  .history summary span {float:none;display:block}
+  .history summary span:last-child {float:none;display:block;margin:0}
 }
 @media(max-width:365px) {
   .bowler td:last-child::before {content:' · '}
@@ -101,14 +100,30 @@ tbody td:first-of-type,tbody td:last-child {color:var(--ink)}
 @media(max-width:1023px) {
   .feed:not(.expanded) :is(.history,.over-end) {display:none}
   .feed>small,.style-picker {font-size:12px}
-  .feed button.narrow {background:none;border:0;padding:0;color:var(--action);text-align:left}
   .feed>small {line-height:16px}
   #ask .suggestions {order:2}
 }
 @media(max-width:1023px) {
-  .feed>small {display:none}
-  .feed.expanded>small {display:block}
   .feed .bar>select {height:26px}
   .feed .detail {color:var(--green)}
-  .feed:not(.expanded) li:nth-child(n+4) {display:none}
+}
+
+.players td {padding-left:6px}
+.players .bowler td {padding-left:0}
+.context-proof li {padding-block:4px;color:var(--muted)}
+@media(max-width:1023px) {
+  .feed:not(.expanded)>small {display:none}
+  .feed .history {max-height:none}
+  .match .narrow,.match .mono {font-variant-numeric:tabular-nums}
+}
+
+.mobile-filters {display:none}
+@media(max-width:1023px) {
+  .mobile-filters {display:flex;gap:4px;align-items:center}
+  .mobile-filters button {padding:4px;color:var(--action);background:none;border:0}
+  .mobile-filters select {max-width:92px;height:26px}
+}
+@media(max-width:365px) {
+  .mobile-filters select {max-width:70px}
+  .feed h2 {font-size:18px}
 }

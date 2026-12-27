@@ -4,7 +4,7 @@ import { api } from '../api'
 
 type Digest = { gameId: number; innings: number; status: string; highlights: {text:string; ball:Ball}[] }
 
-export function Digests({live, name}: {live:boolean; name:(id:string)=>string}) {
+export function useDigests(live:boolean) {
   const [rows, update] = useState<Digest[]>()
   const [error, fail] = useState(false)
   useEffect(() => {
@@ -20,6 +20,10 @@ export function Digests({live, name}: {live:boolean; name:(id:string)=>string}) 
     const timer = setInterval(load, 15000)
     return () => { clearInterval(timer); controller.abort() }
   }, [live])
+  return {rows,error,live}
+}
+
+export function Digests({live,rows,error,name}:ReturnType<typeof useDigests> & {name:(id:string)=>string}) {
   return <section aria-label="Innings summaries" className="feature">
     <h2>Innings highlights</h2>
     {error ? <p>Summary unavailable · Retrying</p> : !rows?.length && <p>{live ? 'Available after an innings ends' : 'Reconnect for highlights'}</p>}

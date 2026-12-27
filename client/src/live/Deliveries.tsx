@@ -69,14 +69,14 @@ export function Recent({ balls, name }: Props) {
   </div>
 }
 
-export function Feed({ balls, name, commentary, counts }: Props & { counts: Counts; commentary: ReturnType<typeof useCommentary> }) {
+export function Feed({ balls, name, commentary, counts, highlights }: Props & { highlights:Set<number>; counts: Counts; commentary: ReturnType<typeof useCommentary> }) {
   const [voice, switchVoice] = useState(preferredVoice)
   const [filter, set] = useState('All')
   const [expanded, expand] = useState(false)
   const current = balls.at(-1)?.innings
   useEffect(()=>expand(false),[current,balls.at(-1)?.gameId])
-  const rows = balls.filter(b=>b.innings===current && (filter==='Wickets' ? b.wicketType :
-    filter==='Boundaries' ? b.batRuns>=4 : filter==='AI Key' ? commentary.lines.get(b.seq)?.line : true)).reverse()
+  const rows = balls.filter(b=>filter==='AI Key' ? highlights.has(b.seq) : b.innings===current && (filter==='Wickets' ? b.wicketType :
+    filter==='Boundaries' ? b.batRuns>=4 : true)).reverse()
   const groups = new Map<string, Ball[]>()
   for (const b of balls) {
     const id = b.innings+'-'+b.over
@@ -97,11 +97,12 @@ export function Feed({ balls, name, commentary, counts }: Props & { counts: Coun
         <div className="bar mono over-end">{overSummary(groups.get(b.innings+'-'+b.over)!)}</div>}
       <Chip ball={b}/>
       <div>
-        <div className="bar"><strong>{number(b)} · {short(b.bowlerId)} to {short(b.strikerId)}</strong>
+        <div className="bar"><strong>{filter==='AI Key' && 'I'+b.innings+' · '}{number(b)} · {short(b.bowlerId)} to {short(b.strikerId)}</strong>
           {latest && <span className="mono good wide">{b.battingTeam} {b.score.runs}/{b.score.wickets}</span>}</div>
         <p data-ai={line?.line?'ready':undefined}>{line?.line
           ? (voice==='Professional'?'AI':voice+' template')+' · '+adapt(b,line.line,voice)
-          : summary(b)+(b.freeHit?' · Free hit':'')+' · '+b.battingTeam+' '+b.score.runs+'/'+b.score.wickets+' after '+b.score.overs+' overs.'}</p>
+          : <>{summary(b)}{b.freeHit && ' · Free hit'} · {b.battingTeam} {b.score.runs}/{b.score.wickets}
+            <span className={latest?'':'wide'}> after {b.score.overs} overs.</span></>}</p>
         {latest && <div className="mono detail">{b.score.runRate.toFixed(2)} CRR · Attempt {b.attemptInOver} · #{b.seq}
           {commentary.enabled && !line?.line && (line?.status==='FAILED'?' · Commentary unavailable':' · Commentary pending')}</div>}
         <Totals values={counts[b.seq]}/>
@@ -115,14 +116,15 @@ export function Feed({ balls, name, commentary, counts }: Props & { counts: Coun
       <div className="segments wide" aria-label="Commentary filters">
         {filters.map(f=><button key={f} aria-pressed={f===filter} onClick={()=>set(f)}>{f}</button>)}
       </div>
-      <select className="narrow" aria-label="Filter deliveries" value={filter} onChange={e=>set(e.target.value)}>
+      <div className="mobile-filters">
+        {(rows.length>3 || filter==='All' && history.length>0) &&
+          <button aria-expanded={expanded} onClick={()=>expand(!expanded)}>{expanded?'Latest':'History'}</button>}
+      <select className="narrow"  aria-label="Filter deliveries" value={filter} onChange={e=>set(e.target.value)}>
         {filters.map(f=><option key={f}>{f}</option>)}
-      </select>
+      </select></div>
     </div>
-    {!rows.length && <p>{filter==='All'?'Waiting for the first delivery.':'No matching deliveries in this innings yet.'}</p>}
+    {!rows.length && <p>{filter==='All'?'Waiting for the first delivery.':filter==='AI Key'?'No AI-selected highlights for this game yet.':'No matching deliveries in this innings yet.'}</p>}
     <ol aria-label="Deliveries, newest first">{rows.map((b,i)=>delivery(b,i===0))}</ol>
-    {(rows.length>3 || history.length>0) && <button className="narrow" aria-expanded={expanded} onClick={()=>expand(!expanded)}>
-      {expanded?'Latest three':'More deliveries & over history'}</button>}
     {filter==='All' && history.length>0 && <div className="history">
       {history.map(group=>{
         const end=group.at(-1)!

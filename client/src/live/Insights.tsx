@@ -82,10 +82,10 @@ export function Away({balls,name,seq,live}:Props & {seq:number;live:boolean}) {
   </section>
 }
 
-export function Insights({balls,name,snapshot}:Props & {snapshot:Snapshot}) {
+export function Insights({balls,name,snapshot,history}:Props & {snapshot:Snapshot; history:Ball[]}) {
   const [details, reveal] = useState(false)
   const stand = snapshot.game.innings.at(-1)!.partnerships.at(-1)!
-  const start = balls.map(b=>!!b.wicketType).lastIndexOf(true)
+  const start = balls.map(b=>!!b.wicketType && !b.inningsComplete).lastIndexOf(true)
   const pair = balls.slice(start+1)
   const contributions = [stand.batterA,stand.batterB].map(id=>({
     id, name:name(id).split(' ').at(-1), runs:pair.reduce((n,b)=>n+(b.strikerId===id?b.batRuns:0),0)
@@ -99,24 +99,27 @@ export function Insights({balls,name,snapshot}:Props & {snapshot:Snapshot}) {
   const y = (n:number)=>54-40*n/max
 
   const overs = group(balls,b=>String(b.over))
-  const high = Math.max(1,...overs.map(([,rows])=>runs(rows)))
+  const currentHigh = Math.max(1,...overs.map(([,rows])=>runs(rows)))
+  const chartBalls = snapshot.innings===2 ? history.filter(b=>b.innings===1) : balls
+  const chartGroups = group(chartBalls,b=>String(b.over))
+  const high = Math.max(1,...chartGroups.map(([,rows])=>runs(rows)))
   const last = balls.slice(-6)
   const prior = balls.slice(-12,-6)
   const change = runs(last)-runs(prior)
   return <section className="feature trends" aria-label="Match momentum">
     <div className="bar"><h2><button className="expand-chart" aria-label="Match Analytics, over details and wicket timeline" aria-expanded={details}
-        onClick={()=>reveal(!details)}>Match Analytics {details?'−':'+'}</button></h2><span className="mono good">LAST SIX: {runs(last)}</span></div>
+        onClick={()=>reveal(!details)}>Match Analytics {details?'−':'+'}</button></h2><span className="mono good">LAST {last.length}: {runs(last)}</span></div>
     <div>
       <div className="bar mono"><span className="good">Boundaries {share}%</span><span className="accent">Other runs {total?100-share:0}%</span></div>
       <div className="track split"><i style={{width:share+'%'}}/><i style={{width:(total?100-share:0)+'%'}}/></div>
     </div>
     <div className="charts">
-      <div>RUNS / OVER
-        <svg viewBox="0 0 160 64" role="img" aria-label={'Runs by over '+overs.map(([o,g])=>o+': '+runs(g)).join(', ')}>
-          {overs.map(([o,g],i)=>{
+      <div>RUNS / OVER ({snapshot.game.first.id})
+        <svg viewBox="0 0 160 64" role="img" aria-label={'Runs by over '+chartGroups.map(([o,g])=>o+': '+runs(g)).join(', ')}>
+          {chartGroups.map(([o,g],i)=>{
             const h=40*runs(g)/high
             return <g key={o}><title>Over {o} · {runs(g)} runs</title>
-              <rect x={6+i*32} y={50-h} width="20" height={h} rx="4" fill={i===overs.length-1?'var(--blue)':'var(--outline)'}/>
+              <rect x={6+i*32} y={50-h} width="20" height={h} rx="4" fill={i===chartGroups.length-1?'var(--blue)':'var(--outline)'}/>
               <text x={16+i*32} y="62" textAnchor="middle">O{o}</text></g>
           })}
         </svg>
@@ -139,9 +142,9 @@ export function Insights({balls,name,snapshot}:Props & {snapshot:Snapshot}) {
     {details && <div className="breakdown">
     <p>Last {count(last.length,'attempt')} · <b>{count(runs(last),'run')}</b>
       {prior.length===6 && <> · {change>0?'+':''}{change} vs previous six</>}</p>
-    <h3>Runs per over</h3>
+    <h3>Runs per over · current innings</h3>
     {overs.map(([over,rows])=><details key={rows[0]!.seq}>
-      <summary>O{over} <span className="track"><i style={{width:100*runs(rows)/high+'%'}}/></span>
+      <summary>O{over} <span className="track"><i style={{width:100*runs(rows)/currentHigh+'%'}}/></span>
         {runs(rows)} / {wickets(rows).length}</summary>
       {rows.map(b=><Evidence b={b} name={name} key={b.seq}/>)}
     </details>)}

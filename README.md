@@ -6,25 +6,31 @@ India AI Open 2026 · Full Stack Developer · Build
 
 Krikbuzz opens directly into a [live simulated match](http://127.0.0.1:8080/). Watch as a guest, inspect player figures and explore the latest deliveries. The scoreboard recovers from disconnects over native WebSockets. Predict the next over and follow the game leaderboard. Read fan chat or sign in to post with moderation enabled. [Configure AI](#chat-and-model-setup) for commentary and Ask the Match. [Architecture and restart behavior](ARCHITECTURE.md)
 
-## Release status · 26 December 2026
+## Release status · 27 December 2026
 
 **Local release candidate.** No public service is running. See the [release runbook](RELEASE.md) for hosted model sizing, HTTPS, credentials and cost. Without a model the feed, predictions, reactions and statistics work. Moderation fails closed, questions are unavailable and AI work remains queued.
 
-![Live Pune chase, first-innings score and fan picks from the local simulator](docs/live.png)
+![A live chase, first-innings score and fan predictions from the local simulator](docs/live.png)
 
-[Phone screenshot](docs/mobile.png) · [Cross-game recap](docs/recap.png) · [Design decisions](design-system/krikbuzz/MASTER.md)
+[Phone screenshot](docs/mobile.png) · [Personal recap](docs/recap.png) · [Concept D navigation and design](docs/concept-d.md)
 
 ### Product and stack
 
 Java 21, Spring Boot, Spring Security, PostgreSQL and Flyway serve one React and TypeScript application. A native WebSocket carries committed deliveries. IndexedDB and a versioned service worker keep the scorecard available offline. [Architecture, data model and scaling](ARCHITECTURE.md)
 
-- Tap a ball, filter wickets or boundaries, explore milestones and inspect each over. The sticky score stays current while reading history.
+- Tap a ball, filter wickets or boundaries, explore milestones and inspect each over. Use Live to return to the scoreboard. On phones, Box opens the scorecard and Chat includes rankings.
 - Predict an over to join the leaderboard. Beat the Crowd needs at least five picks, a unique incorrect favourite and your exact pick. Crowd wins add no points. A tie has no winner.
 - Tap the signed-in name for seven achievement badges. Recognition occurs on profile sync. Match King needs five fans with settled entries. Support locks on the first choice each game. Fan Battle compares exact picks divided by all settled picks of each supporting group.
 - React once per delivery, up to 30 times per minute. Totals are shared and motion can be disabled. Commentary uses shared model-selected phrasing when enabled. Four optional labelled styles reformat facts locally and consume no extra inference.
 - Try voice input, edit the transcript and inspect the answer evidence. Three selections per completed innings require a working provider and budget. Push requires separate [VAPID configuration](RELEASE.md).
 
-### Release verification by Codex
+### Concept D verification · 27 December 2026
+
+Docker Compose with PostgreSQL, 82 Maven tests and 31 Playwright tests in Chrome passed locally. The browser suite checks both navigation controls, a single connection, responsive geometry at 11 widths, offline reopening, authentication, predictions and game rollover. AI interaction fixtures exercise the browser without sending data to a hosted model.
+
+[Local WebSocket measurements](docs/concept-d-ws.json) cover one 50-client score run followed by two concurrent groups of 50, one plain and one with score frames. All 7,500 expected deliveries arrived once and in order. These local results do not measure deployment latency.
+
+### Previous release verification by Codex
 
 On a disposable database, Maven clean verify passed 80 tests. A clean local clone of dfbb07c ran 13 migrations, Docker Compose, npm ci, the production client build and 27 Chrome tests. A cold offline tab resumed 5 → 11. After correcting duplicate React keys on game rollover, the packaged suite passed all 28 checks, including a second offline resume from 2004 → 2010. A separate disconnect crossed games 18 and 19 and split 1077–1083 into two recaps. Chrome viewport checks covered 320, 390, 430, 768, 1024, 1440 and 1920px. No real phone, public URL or distributed failover tested.
 
@@ -324,3 +330,4 @@ Submit `{"innings":1,"over":3,"bucket":"6-10"}` to `POST /api/matches/demo/predi
 | Vercel prep | Codex · Added opt-in Workers AI Granite with model allowlisting and request tests. The default model is unchanged. Live provider quality, usage and compatibility still require a private trial. | Local verification | Public checks pending |
 | Vercel prep | Codex · Prepared the root Container configuration and private worker Compose file. Rehearsed worker and web shutdown separately. No hosted deployment or provider calls were made. | Local verification | Public checks pending |
 | Concept D | Codex · Integrated the two approved Concept D references with existing live data and one socket. Used UI UX Pro Max for focus and shared navigation. Verified 82 Java tests, 28 updated browser regressions and responsive checks. No hosted AI trial. | Local verification | Public checks pending |
+| Concept D | Codex · Compared Chrome captures against the approved references and refined spacing, mobile history and chart evidence. AI Key shares the summary query. The final packaged suite passed 31 browser tests. Local socket tests delivered 7500 of 7500 receipts. | Local verification | Public checks pending |

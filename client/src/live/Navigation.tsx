@@ -28,7 +28,12 @@ export function Navigation({ page, variant }: {page:string; variant:'top'|'switc
   return <nav className={variant === 'bottom' ? 'dock' : 'segments '+variant}
     aria-label={desktop ? 'Primary navigation' : variant==='bottom' ? 'Mobile navigation' : 'Match sections'}>
     {destinations.map(([key,title,short,label,icon]) =>
-      <a key={key} aria-current={key===active?'location':undefined}
+      <a key={key} onClick={event=>{
+        if (!desktop && !event.ctrlKey && !event.metaKey && location.hash==='#'+key) {
+          event.preventDefault()
+          window.scrollTo(0,0)
+        }
+      }} aria-current={key===active?'location':undefined}
         href={'#'+(desktop && key==='chat'?'ranks':key)}>
         {variant==='bottom' && <span className="symbol" aria-hidden="true">{icon}</span>}
         {desktop ? title : variant==='switch' ? short : label}

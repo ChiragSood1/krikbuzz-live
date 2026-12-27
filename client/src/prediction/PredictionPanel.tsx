@@ -1,5 +1,4 @@
 import { Chat } from '../chat/Chat'
-import { useDestination } from '../live/Navigation'
 import { Battle } from './Battle'
 import { Profile } from './Profile'
 import { useState } from 'react'
@@ -56,7 +55,7 @@ function Leaderboard({ rows }: { rows: Row[] }) {
   </li>)}</ol>
 }
 
-export function PredictionPanel(props: Props) {
+export function PredictionPanel(props: Props & {page:string}) {
   const { target, live, session, signIn } = props
   const { board, busy, error, reload, notice, submit } = usePredictions(props)
   const history = board?.history ?? []
@@ -65,8 +64,7 @@ export function PredictionPanel(props: Props) {
   const ready = board && key(board.nextPrediction) === key(target)
   const votes = ready ? board.community.reduce((n, v) => n + v.count, 0) : 0
   const [choice,choose] = useState<{over:string;bucket:string}>()
-  const page = useDestination()
-  const ranks = page==='ranks'
+  const ranks = props.page==='ranks'
   const bucket = selected?.bucket ?? (choice?.over===key(target) ? choice?.bucket : undefined)
   const blocked = busy || !live || !!selected || !!error || !ready || !target
   return <>

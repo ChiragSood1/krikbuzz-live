@@ -14,6 +14,7 @@ export function Players({ snapshot: s, name }: { snapshot: Snapshot; name: (id: 
   const active = [s.strikerId, s.nonStrikerId]
   const batters = innings.batting.filter(p => active.includes(p.playerId) || ((full || complete)
     && (p.ballsFaced || p.dismissedBy || [stand.batterA, stand.batterB].includes(p.playerId))))
+  if (!full && !complete) batters.sort((a,b)=>active.indexOf(a.playerId)-active.indexOf(b.playerId))
   const bowlers = innings.bowling.filter(p => (!showOpening && p.playerId === s.bowlerId)
     || ((full || complete) && (p.legalBalls || p.runs)))
   const extras = innings.extras

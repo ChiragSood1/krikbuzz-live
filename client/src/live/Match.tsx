@@ -1,7 +1,7 @@
 import { Timeline } from './Timeline'
 import { Reactions, useReactions } from './Reactions'
 import { Away, Insights } from './Insights'
-import { Digests } from "../ai/Digests"
+import { Digests, useDigests } from "../ai/Digests"
 import { Ask } from "../ai/Ask"
 import { useCommentary } from '../ai/useCommentary'
 import { Navigation } from './Navigation'
@@ -20,9 +20,10 @@ export function Match({ session, signIn, feed, page }: {
   const ready = !!view
   useEffect(() => {
     if (!ready || !location.hash || location.hash.startsWith('#ball/')) return
-    const id = matchMedia('(max-width: 1023px)').matches && page !== 'profile' ? 'live' : page
-    document.getElementById(id)?.scrollIntoView()
+    if (matchMedia('(max-width: 1023px)').matches && page !== 'profile') window.scrollTo(0,0)
+    else document.getElementById(page)?.scrollIntoView()
   },[page,ready])
+  const digests = useDigests(status==='Live')
   const commentary = useCommentary(events, status === 'Live')
   const counts = useReactions(events,view?.snapshot.game.gameId ?? 0,status==='Live')
   if (!view) return <section className="loading">
@@ -45,6 +46,8 @@ export function Match({ session, signIn, feed, page }: {
   const progress = target ? Math.round(100*runs/target) : Math.round(100*s.score.legalBalls/(6*oversPerInnings))
   const live = status==='Live'
   const initials = (label:string) => label.split(' ').map(w=>w[0]).join('')
+  const highlights = new Set(digests.rows?.filter(d=>d.gameId===gameId && d.status==='Ready')
+    .flatMap(d=>d.highlights.map(h=>h.ball.seq)))
   const gameBalls = balls.filter(b=>b.gameId===gameId)
   return <div className="hub" data-page={page} data-cursor={s.seq} data-game={gameId} data-innings={s.innings}>
     {(!live || stored===false) && <div className="bar warning">
@@ -56,7 +59,7 @@ export function Match({ session, signIn, feed, page }: {
     <section id="live" tabIndex={-1} className="match" aria-label="Live match" data-team={bat.id}>
       <div className="bar meta">
         <span className="tag"><i className="dot"/>{result?'FINAL':live?'LIVE':'SAVED'} · {s.innings===1?'1ST':'2ND'} INN<span className="wide">INGS · {oversPerInnings}-OVER SIM</span></span>
-        <span className="mono">{target ? <>TARGET <b>{target}</b></> : <>{oversPerInnings}-OVER SIM</>}
+        <span className="mono">{target ? <>TARGET <b>{target}</b></> : <><span className="wide">GAME {gameId}</span><span className="narrow">{oversPerInnings}-OVER SIM</span></>}
           <span className="wide">　 •　 CRR <b>{rate(runRate)}</b>{target && <>　 •　 RRR <b className="accent">{rate(requiredRunRate)}</b></>}</span>
         </span>
       </div>
@@ -94,19 +97,19 @@ export function Match({ session, signIn, feed, page }: {
     <div className="columns">
       <div className="left">
         <Players key={'players-'+gameId} snapshot={s} name={name}/>
-        <Feed counts={counts} commentary={commentary} balls={gameBalls} name={name}/>
+        <Feed highlights={highlights} counts={counts} commentary={commentary} balls={gameBalls} name={name}/>
         <div className="extras-panel">
           <Reactions key={'reactions-'+gameId} balls={recent} counts={counts} live={live} token={session?.token} signIn={signIn}/>
           <Timeline key={'timeline-'+gameId} balls={gameBalls} counts={counts} commentary={commentary} name={name}/>
-          <Digests live={live} name={name}/>
+          <Digests {...digests} name={name}/>
         </div>
       </div>
       <div className="right">
-        <Insights snapshot={s} balls={recent} name={name}/>
-        <Ask live={live} context={outcome || (target
-          ? bat.name+' need '+runsNeeded+' from '+ballsRemaining+' balls (RRR '+rate(requiredRunRate)+').'
+        <Insights snapshot={s} history={gameBalls} balls={recent} name={name}/>
+        <Ask live={live} recent={recent.slice(-6)} context={outcome || (target
+          ? bat.name+' need '+runsNeeded+' runs from '+ballsRemaining+' balls at a required rate of '+rate(requiredRunRate)+'.'
           : bat.name+' are '+runs+'/'+wickets+' after '+overs+' overs. '+ballsRemaining+' balls left.')}/>
-        <PredictionPanel teams={[first,second]} key={session?.user.id ?? 'guest'} session={session} signIn={signIn}
+        <PredictionPanel page={page} teams={[first,second]} key={session?.user.id ?? 'guest'} session={session} signIn={signIn}
           target={s.nextPrediction} game={gameId} live={live} events={events}/>
       </div>
     </div>

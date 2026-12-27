@@ -1,3 +1,4 @@
+import type { Ball } from '../live/model'
 import { Voice } from "./Voice"
 import { useState } from 'react'
 import { useQuestion } from './useQuestion'
@@ -9,7 +10,7 @@ const examples = [
   ['Runs needed?', 'How many runs are needed to win?'],
 ] as const
 
-export function Ask({ live, context }: { live: boolean; context:string }) {
+export function Ask({ live, context, recent }: { live: boolean; context:string; recent:Ball[] }) {
   const [question, edit] = useState('')
   const { response, busy, error, ask } = useQuestion()
   return <section className="feature" id="ask" aria-label="Ask the match">
@@ -21,6 +22,10 @@ export function Ask({ live, context }: { live: boolean; context:string }) {
     {!live && <p>Questions resume when connected.</p>}
     <div className="answer">
       <div aria-live="polite" aria-atomic="true">{busy ? 'Checking the scorebook…' : error || response?.answer || context}</div>
+      {!response && !busy && !error && recent.length>0 && <details className="context-proof">
+        <summary>Verified delivery evidence ({recent.length})</summary>
+        <ol>{recent.map(b=><li key={b.seq}>#{b.seq} · Over {b.over}, attempt {b.attemptInOver} · {b.wicketType || b.outcome.kind} +{b.runs} · {b.score.runs}/{b.score.wickets}</li>)}</ol>
+      </details>}
     {response && <>
       <p>Game {response.gameId} · As of delivery #{response.asOfSeq}</p>
       {response.evidence.length > 0 && <details>
