@@ -1,0 +1,9 @@
+# Private Railway worker
+
+Use a service with continuous compute and adequate credits in the region closest to the existing Neon primary. Confirm the plan supports disabling sleep before deploying. Do not create a public domain or a second database.
+
+1. Connect the repository root and set the custom config path to /deploy/railway.worker.json. The command selects the loopback-only worker. Leave the public Vercel project on the vercel profile. A public health check cannot reach the worker.
+2. Before starting, set DB_URL (direct Neon JDBC URL with sslmode=verify-full), DB_USER, DB_PASSWORD and JWT_SECRET in private service variables. Use the existing database and signing secret. Set AI_PROVIDER=groq, GROQ_MODEL=openai/gpt-oss-20b and GROQ_API_KEY privately on both roles. Never add credentials to Git.
+3. Check organization limits and usage before starting inference. On a dedicated 100-request daily allowance, cap COMMENTARY_REQUESTS_PER_DAY at 40 and SUMMARY_REQUESTS_PER_DAY at 5 on the worker. Set MODERATION_REQUESTS_PER_DAY to 30 and QUESTION_REQUESTS_PER_DAY to 10 on Vercel. Redeploy after changing variables. This leaves 15 requests for headroom, subject to token and minute limits. This is partial AI coverage only.
+4. Confirm startup and database access in private logs. PostgreSQL's conditional tick claim keeps overlapping workers from committing the same tick. Stop the Mac worker immediately after hosted startup and verify the public snapshot advances every three seconds or faster across multiple overs. Confirm new commentary and three summary highlights. If stalled, stop the hosted service and restart the previous Mac worker. Never leave two schedulers running.
+5. Repeat the production benchmark with BASE_URL set to the public HTTPS origin using node scripts/verify-feed.mjs. Verify reconnect replay separately. Moving only the worker does not change the WebSocket host.
